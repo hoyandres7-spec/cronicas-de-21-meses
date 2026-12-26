@@ -59,7 +59,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     palette: {
       grass: '#1f3f4e', blade: '#33605f', path: '#4a5680', pathDots: ['#3f4a72', '#5f6c98'],
       plaza: '#54608e', plazaTiles: ['#4d5985', '#626f9e'], seam: '#3e4870',
-      void: '#070a1e', mud: '#2c3f52', water: '#0c1030', ripple: '#2b3570', shore: '#7d8cc0', edge: '#274b55',
+      void: '#070a1e', mud: '#2c3f52', water: '#86b9d8', ripple: '#d6eefa', shore: '#7d8cc0', edge: '#274b55',
       flowers: ['#f1d9ff', '#9fd8c8'], leaf: ['#1d4a4e', '#2f6d65', '#4f9480'], fireflies: 70,
     },
   },
@@ -73,5 +73,16 @@ export const CLIMA_HOT: Theme = {
     plaza: '#cf8a4c', plazaTiles: ['#c47f43', '#dc9b5c'], seam: '#a9652f',
     void: '#3a1c14', mud: '#9a6a3c', water: '#2f8fa3', ripple: '#8fd8d4', shore: '#f0d59a', edge: '#ad7730',
     flowers: ['#ffe08a', '#e8574f'], leaf: ['#7d6a2c', '#9c8436', '#bfa349'], fireflies: 0,
+  },
+}
+
+const { santuario } = THEMES
+/** El Santuario cuando Vanesa llama al calor. */
+export const SANTUARIO_HOT: Theme = {
+  atmosphere: { ...santuario.atmosphere, color: '#2a1020', darkness: 0.5 },
+  palette: {
+    ...santuario.palette, grass: '#4b4a45', blade: '#77684b', edge: '#5b4c40', path: '#7d6470', pathDots: ['#6d5562', '#967a83'],
+    plaza: '#876a72', plazaTiles: ['#7c6069', '#997a80'], seam: '#664d57', water: '#1c4f78', ripple: '#5b9cc0',
+    leaf: ['#5a4a35', '#7f6a45', '#a88c58'],
   },
 }

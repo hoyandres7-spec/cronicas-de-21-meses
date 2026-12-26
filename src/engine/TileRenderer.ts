@@ -363,6 +363,36 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       ctx.fillStyle = '#2b1a33'
       for (let i = 0; i < 11; i++) ctx.fillRect(x - 14 + i * 6, feet - 20, 2, 4)
       break
+    case 'pedestal':
+      ctx.fillStyle = '#6f7ba8'
+      ctx.fillRect(x + 5, feet - 8, 22, 6)
+      ctx.fillStyle = '#8c98c4'
+      ctx.fillRect(x + 9, feet - 26, 14, 19)
+      ctx.fillStyle = '#aab5dc'
+      ctx.fillRect(x + 6, feet - 30, 20, 5)
+      if (object.lit) {
+        ellipse(ctx, 'rgba(255,214,130,.35)', cx, feet - 38, 9, 11)
+        ellipse(ctx, '#f4c66a', cx, feet - 37, 5, 7)
+        ellipse(ctx, '#fff4d0', cx, feet - 35, 3, 4)
+      } else ellipse(ctx, '#3c4568', cx, feet - 33, 4, 3)
+      break
+    case 'heart': {
+      ctx.fillStyle = '#6b5566'
+      ctx.fillRect(cx - 9, feet - 52, 18, 50)
+      ctx.fillRect(cx - 18, feet - 8, 36, 6)
+      ctx.fillStyle = '#8a6f80'
+      ctx.fillRect(cx - 5, feet - 50, 4, 44)
+      const crown: [string, string, string] = object.lit ? ['#b98a4e', '#f4c66a', '#fff0bf'] : ['#2f6d65', '#4f9480', '#8fd0b0']
+      for (const [i, color] of crown.entries()) {
+        const r = 1 - i * 0.24
+        ellipse(ctx, color, cx - 22 * r, feet - 66 - i * 5, 26 * r, 22 * r)
+        ellipse(ctx, color, cx + 22 * r, feet - 68 - i * 5, 26 * r, 22 * r)
+        ellipse(ctx, color, cx, feet - 88 - i * 4, 30 * r, 24 * r)
+      }
+      ctx.fillStyle = '#fff4d0'
+      for (let i = 0; i < 21; i++) ctx.fillRect(cx - 42 + hash(i, 5) * 84, feet - 106 + hash(i, 6) * 54, 2, 2)
+      break
+    }
     case 'fence-side':
       ctx.fillStyle = '#b57f52'
       ctx.fillRect(cx - 4, feet - TILE - 18, 3, TILE)

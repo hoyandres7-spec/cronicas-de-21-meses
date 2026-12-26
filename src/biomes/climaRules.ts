@@ -26,21 +26,33 @@ export function applyClimate({ data }: TileMap, climate: Climate): void {
 const inside = (zones: readonly Rect[], { x, y }: Vec2): boolean =>
   zones.some((z) => x >= z.x * TILE && x < (z.x + z.w) * TILE && y >= z.y * TILE && y < (z.y + z.h) * TILE)
 
+interface ClimaConfig {
+  cold: Theme
+  hot: Theme
+  blizzards: readonly Rect[]
+  sun: readonly Rect[]
+  shades: readonly Rect[]
+}
+
+const CLIMA: ClimaConfig = { cold: THEMES.clima, hot: CLIMA_HOT, blizzards: BLIZZARDS, sun: SUN, shades: SHADES }
+
 export class ClimaRules implements BiomeRules {
   private readonly context: RuleContext
+  private readonly config: ClimaConfig
   private climate: Climate = 'frio'
   private time = 0
   private exposure = 0
   private warned = false
 
-  constructor(context: RuleContext) {
+  constructor(context: RuleContext, config: ClimaConfig = CLIMA) {
     this.context = context
+    this.config = config
     applyClimate(context.map, this.climate)
     useGameStore.getState().setClimate(this.climate)
   }
 
   theme(): Theme {
-    return this.climate === 'frio' ? THEMES.clima : CLIMA_HOT
+    return this.climate === 'frio' ? this.config.cold : this.config.hot
   }
 
   checkpoint(): Vec2 {
@@ -52,8 +64,8 @@ export class ClimaRules implements BiomeRules {
     this.time += dt
     if (input.wasPressed('climate')) this.toggle()
     const at = this.context.player.feet
-    if (this.climate === 'frio' && inside(BLIZZARDS, at)) this.blizzard(dt)
-    else if (this.climate === 'calor' && inside(SUN, at) && !inside(SHADES, at) && !buffs.has('heatproof')) this.expose(dt, 3)
+    if (this.climate === 'frio' && inside(this.config.blizzards, at)) this.blizzard(dt)
+    else if (this.climate === 'calor' && inside(this.config.sun, at) && !inside(this.config.shades, at) && !buffs.has('heatproof')) this.expose(dt, 3)
     else this.exposure = 0
   }
 
@@ -98,13 +110,13 @@ export class ClimaRules implements BiomeRules {
   drawGround(ctx: CanvasRenderingContext2D): void {
     if (this.climate === 'calor') {
       ctx.fillStyle = 'rgba(255,214,120,.2)'
-      for (const z of SUN) ctx.fillRect(z.x * TILE, z.y * TILE, z.w * TILE, z.h * TILE)
+      for (const z of this.config.sun) ctx.fillRect(z.x * TILE, z.y * TILE, z.w * TILE, z.h * TILE)
     }
     ctx.fillStyle = this.climate === 'calor' ? 'rgba(70,30,60,.5)' : 'rgba(40,70,110,.18)'
-    for (const z of SHADES) ctx.fillRect(z.x * TILE + 1, z.y * TILE + 1, z.w * TILE - 2, z.h * TILE - 2)
+    for (const z of this.config.shades) ctx.fillRect(z.x * TILE + 1, z.y * TILE + 1, z.w * TILE - 2, z.h * TILE - 2)
     if (this.climate !== 'frio') return
     ctx.fillStyle = 'rgba(255,255,255,.95)'
-    for (const z of BLIZZARDS) {
+    for (const z of this.config.blizzards) {
       for (let i = 0; i < 90; i++) {
         const w = z.w * TILE
         const x = w - ((this.time * (170 + (i % 5) * 30) + i * 53) % w)
@@ -114,7 +126,7 @@ export class ClimaRules implements BiomeRules {
   }
 
   drawables(): Drawable[] {
-    return SHADES.map((z): Drawable => {
+    return this.config.shades.map((z): Drawable => {
       const x = (z.x + z.w / 2) * TILE
       const top = z.y * TILE
       return {

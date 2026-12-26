@@ -82,6 +82,8 @@ interface GameStore {
   /** Abre un acertijo pendiente; si ya se resolvió, avisa. */
   startPuzzle: (id: string) => boolean
   solvePuzzle: () => void
+  /** Toca el árbol del Santuario: avisa qué falta o enciende la última luz. */
+  touchHeart: () => void
   startRhythm: (id: RhythmId) => boolean
   finishRhythm: (passed: boolean) => void
   leavePuzzle: () => void
@@ -248,6 +250,12 @@ export const useGameStore = create<GameStore>()((set, get) => {
       get().decide(`acertijo/${id}`, 'resuelto')
       get().transition('EXPLORING')
       get().applyEffects(lore.puzzles[id]?.effects)
+    },
+    touchHeart: () => {
+      const { fragments } = get().progress
+      const missing = FRAGMENT_TOTAL - 1 - fragments.filter((id) => id < FRAGMENT_TOTAL).length
+      if (missing > 0) get().notify(fill(lore.ui.lightsMissing, { count: missing }))
+      else get().startDialogue('arbol')
     },
     startRhythm: (id) => {
       if (!get().transition('RHYTHM')) return false

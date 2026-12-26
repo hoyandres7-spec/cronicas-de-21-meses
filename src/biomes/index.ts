@@ -2,16 +2,16 @@ import type { TileMapData } from '../engine/TileMap'
 import { BIOMES, type BiomeId, type Progress } from '../store/save'
 import { buildCampus } from './campus'
 import { buildFruteria } from './fruteria'
+import { buildSantuario } from './santuario'
 import { buildCine } from './cine'
 import { buildClima } from './clima'
-import { buildClearing } from './clearing'
 
 const BUILDERS: Record<BiomeId, () => TileMapData> = {
   campus: buildCampus,
   fruteria: buildFruteria,
   clima: buildClima,
   cine: buildCine,
-  santuario: () => buildClearing('santuario', 'cine', null),
+  santuario: buildSantuario,
 }
 
 /** Primer y último Fragmento de cada zona. */

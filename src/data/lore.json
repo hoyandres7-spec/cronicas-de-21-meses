@@ -73,7 +73,8 @@
     "songFailed": "Casi la tienes",
     "songNeeds": "Se necesita {percent} % de precisión. La orquesta está lista para otra toma.",
     "again": "Tocar otra vez",
-    "rhythmHelp": "D F J K o flechas, cuando la nota toque la línea"
+    "rhythmHelp": "D F J K o flechas, cuando la nota toque la línea",
+    "lightsMissing": "Al árbol le faltan luces: {count}. El mapa (M) muestra en qué zona siguen."
   },
   "speakers": {
     "vanesa": {
@@ -889,6 +890,120 @@
           "speaker": "vanesa",
           "mood": "sorprendida",
           "text": "«Se busca músico para el gran final. No se exige experiencia, se exige sentir el clic.»"
+        }
+      }
+    },
+    "cartel-santuario": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "«Aquí se guardan las luces. Para llegar al árbol, usa todo lo que aprendiste.»",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "Primero, la linterna. Algo en este claro no quiere que lo vean."
+        }
+      }
+    },
+    "santuario-luz": {
+      "start": "a",
+      "variants": [
+        {
+          "key": "santuario/luz",
+          "value": "si",
+          "start": "c"
+        }
+      ],
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "Una carta doblada, escrita en una noche larga. Solo se deja leer con luz.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "«Hay presencias que abrazan desde lejos.» El puente apareció apenas la terminé.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "santuario/luz",
+              "value": "si"
+            },
+            {
+              "type": "fragment",
+              "id": 17
+            }
+          ]
+        },
+        "c": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "La carta ya no necesita linterna."
+        }
+      }
+    },
+    "cartel-sombras": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Las sombras inquietas no saben frenar. Espera, mira y corre.»"
+        }
+      }
+    },
+    "lumbre-santuario": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "lumbre",
+          "mood": "emotiva",
+          "text": "Veintiún pedestales, uno por cada mes. Se encienden con los Fragmentos que traes.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "lumbre",
+          "mood": "feliz",
+          "text": "Cuando tengas los veinte primeros, toca el árbol. El último no se encuentra: se enciende."
+        }
+      }
+    },
+    "arbol": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "El árbol está tibio. Late al mismo ritmo que la canción.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "Veinte luces, veinte momentos. Los recorrí todos otra vez.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "lumbre",
+          "mood": "emotiva",
+          "text": "¡Mira arriba! La última luz siempre estuvo contigo.",
+          "effects": [
+            {
+              "type": "fragment",
+              "id": 21
+            },
+            {
+              "type": "decide",
+              "key": "santuario/encendido",
+              "value": "si"
+            }
+          ]
         }
       }
     }

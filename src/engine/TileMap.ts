@@ -7,9 +7,9 @@ export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud' | 'void'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice' | 'screen' | 'projector' | 'seat' | 'organ'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice' | 'screen' | 'projector' | 'seat' | 'organ' | 'pedestal' | 'heart'
 
-export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string } | { type: 'rhythm'; id: RhythmId }
+export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string } | { type: 'rhythm'; id: RhythmId } | { type: 'finale' }
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
@@ -26,6 +26,8 @@ export interface MapObject {
   /** Reja que abre una placa con este nombre. */
   timer?: string
   open?: boolean
+  /** Pedestal o árbol encendido. */
+  lit?: boolean
 }
 
 /** Hallazgo que se recoge al tocarlo. */

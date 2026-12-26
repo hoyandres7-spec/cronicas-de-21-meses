@@ -4,6 +4,7 @@ import { WALK_SPEED } from '../engine/Player'
 import { reachable, TILE, TileMap } from '../engine/TileMap'
 import { useGameStore, worldActive } from '../store/gameStore'
 import { FRAGMENT_TOTAL } from '../store/save'
+import { PEDESTALS, safeTile } from './santuario'
 import { MELODIES } from './cine'
 import { NOTE_SECONDS } from './cineRules'
 import { BIOMES, biomeTally, buildBiome, FRAGMENT_RANGE } from './index'
@@ -18,7 +19,7 @@ describe.each(BIOMES)('mapa de %s', (id) => {
     for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) data.collision[map.index(x, y)] = 0
   }
   // Con frío los lagos del bioma del clima se pueden cruzar.
-  if (id === 'clima') data.ground.forEach((tile, i) => { if (tile === 'water') data.collision[i] = 0 })
+  if (id === 'clima' || id === 'santuario') data.ground.forEach((tile, i) => { if (tile === 'water') data.collision[i] = 0 })
   const area = reachable(map, data.spawn)
   const near = (x: number, y: number) =>
     [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx = 0, dy = 0]) => area.has(map.index(x + dx, y + dy)))
@@ -110,4 +111,50 @@ describe('melodías del cine', () => {
       expect(lore.dialogues[`eco-${key.at(-1)}`]).toBeDefined()
     }
   })
+})
+
+describe('santuario', () => {
+  it('tiene 21 pedestales distintos y un fragmento por tramo', () => {
+    expect(new Set(PEDESTALS.map((p) => `${p.x},${p.y}`)).size).toBe(21)
+    const data = buildBiome('santuario')
+    expect(data.objects.filter((o) => o.kind === 'pedestal')).toHaveLength(21)
+  })
+
+  it('cada punto seguro está libre', () => {
+    const map = new TileMap(buildBiome('santuario'))
+    for (const at of [{ x: 6, y: 44 }, { x: 30, y: 44 }, { x: 50, y: 35 }, { x: 48, y: 22 }, { x: 22, y: 22 }]) {
+      const safe = safeTile(at)
+      expect(map.isSolid(safe.x, safe.y)).toBe(false)
+    }
+  })
+
+  it('el árbol espera a las veinte luces', () => {
+    useGameStore.setState({ state: 'MENU' })
+    s().begin()
+    s().touchHeart()
+    expect(s().state).toBe('EXPLORING')
+    for (let i = 1; i <= 20; i++) s().collectFragment(i)
+    s().touchHeart()
+    for (let i = 0; i < 9 && s().dialogue; i++) s().advanceDialogue()
+    expect(s().progress.fragments).toHaveLength(21)
+  })
+})
+
+it('cada fragmento se puede conseguir en su zona', () => {
+  const inDialogue = (id: string) => Object.values(lore.dialogues[id]?.nodes ?? {})
+    .flatMap((n) => [...(n.effects ?? []), ...(n.choices ?? []).flatMap((c) => c.effects ?? [])])
+  // Los que entregan las misiones, el ritmo y el árbol se comprueban en sus pruebas.
+  const extra: Partial<Record<(typeof BIOMES)[number], string[]>> = { fruteria: ['mision-lograda'], santuario: ['arbol'] }
+  const songs = { clic: 15, latido: 20 }
+  for (const id of BIOMES) {
+    const data = buildBiome(id)
+    const ids = data.pickups.flatMap((p) => (p.loot.type === 'fragment' ? [p.loot.id] : []))
+    const actions = data.objects.flatMap((o) => (o.action ? [o.action] : []))
+    for (const a of actions) if (a.type === 'rhythm') ids.push(songs[a.id])
+    const talks = [...(extra[id] ?? []), ...actions.flatMap((a) => (a.type === 'dialogue' ? [a.id] : []))]
+    const effects = talks.flatMap(inDialogue).concat(actions.flatMap((a) => (a.type === 'puzzle' ? lore.puzzles[a.id]?.effects ?? [] : [])))
+    for (const e of effects) if (e.type === 'fragment') ids.push(e.id)
+    const [first, last] = FRAGMENT_RANGE[id]
+    expect([...new Set(ids)].sort((a, b) => a - b), id).toEqual(Array.from({ length: last - first + 1 }, (_, i) => first + i))
+  }
 })
