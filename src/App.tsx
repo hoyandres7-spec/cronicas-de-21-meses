@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { lore } from './data/lore'
 import { useGameStore, worldActive } from './store/gameStore'
 import { audio } from './audio/AudioManager'
+import { attachCues } from './audio/cues'
 import { CombatScreen } from './ui/CombatScreen'
 import { DialogueBox } from './ui/DialogueBox'
 import { GameCanvas } from './ui/GameCanvas'
@@ -41,7 +42,9 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     window.addEventListener('keydown', unlock)
     window.addEventListener('pointerup', unlock)
+    const silence = attachCues()
     return () => {
+      silence()
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keydown', unlock)
       window.removeEventListener('pointerup', unlock)

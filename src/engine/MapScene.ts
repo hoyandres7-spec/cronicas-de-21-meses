@@ -1,5 +1,6 @@
 import type { BiomeId } from '../store/save'
 import type { Size, Vec2 } from '../types/game'
+import { audio } from '../audio/AudioManager'
 import { lore } from '../data/lore'
 import { createRules } from '../biomes/createRules'
 import type { BiomeRules } from '../biomes/rules'
@@ -119,9 +120,11 @@ export class MapScene implements Scene {
     if (input) this.rules?.update(dt, input)
     player.canDash = store.progress.energy >= DASH_COST
     const wasDashing = player.dashing
+    const paces = Math.floor(player.stride / Math.PI)
     player.update(dt, this.map, input ? {
       direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
     } : STILL)
+    if (player.pose === 'walk' && Math.floor(player.stride / Math.PI) !== paces) audio.effect('step')
     if (input?.wasPressed('interact')) {
       const action = this.nearby()?.action
       if (action?.type === 'travel') store.travel(action.to, action.needs)
@@ -133,6 +136,7 @@ export class MapScene implements Scene {
     }
     if (player.dashing && !wasDashing) {
       particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
+      audio.effect('dash')
       store.changeEnergy(-DASH_COST)
     }
     if (input) this.gather()
@@ -233,6 +237,7 @@ export class MapScene implements Scene {
   private hurt(amount: number, from: Vec2): void {
     if (!this.player.knock(from)) return
     this.pendingShake = { strength: 5, seconds: 0.3 }
+    audio.effect('hit')
     this.particles.emit('spark', this.player.feet.x, this.player.feet.y - 16, 10)
     this.drain(amount)
   }

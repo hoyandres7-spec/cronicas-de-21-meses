@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { lore } from '../data/lore'
+import { SoundControl } from './SoundControl'
 import { isStory, useGameStore } from '../store/gameStore'
 
 export function PauseMenu() {
@@ -19,6 +20,7 @@ export function PauseMenu() {
     >
       <div className="flex w-full max-w-xs flex-col gap-4">
         <h2 id="pause-title" className="font-story text-4xl text-moon">{lore.ui.paused}</h2>
+        <SoundControl wide />
         <label className="flex flex-col gap-2 text-mist">
           {lore.ui.shake}
           <input

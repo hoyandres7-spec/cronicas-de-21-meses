@@ -43,6 +43,7 @@ export class RhythmGame {
     this.song = song
     this.notes = notesOf(song)
     this.score = new Score(this.notes, windows)
+    audio.setExclusive(true)
     if (this.tone) this.schedule(this.tone)
     this.frame = requestAnimationFrame(this.tick)
   }
@@ -123,6 +124,7 @@ export class RhythmGame {
     transport?.stop()
     transport?.cancel()
     for (const voice of this.voices) voice.dispose()
+    audio.setExclusive(false)
   }
 
   private readonly tick = (now: number): void => {

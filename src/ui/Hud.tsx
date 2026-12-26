@@ -2,6 +2,7 @@ import { BookOpen, Backpack, Map, Snowflake, Sparkles, Sun } from 'lucide-react'
 import { motion } from 'motion/react'
 import { fill, lore } from '../data/lore'
 import { useGameStore } from '../store/gameStore'
+import { SoundControl } from './SoundControl'
 import { FRAGMENT_TOTAL, MAX_ENERGY } from '../store/save'
 
 export function Hud() {
@@ -49,6 +50,7 @@ export function Hud() {
         {saveFailed && <p role="status" className="max-w-xs text-sm text-gold">{lore.ui.saveFailed}</p>}
       </div>
       <nav className="pointer-events-auto flex gap-2">
+        <SoundControl />
         <button type="button" className="hud-button" title={`${lore.ui.inventory} (I)`} aria-label={lore.ui.inventory} onClick={() => togglePanel('inventory')}>
           <Backpack aria-hidden="true" size={20} />
         </button>

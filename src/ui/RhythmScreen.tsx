@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { audio } from '../audio/AudioManager'
 import { fill, lore } from '../data/lore'
 import { type RhythmId, SONGS } from '../rhythm/chart'
 import { laneOf, type Rating } from '../rhythm/judge'
@@ -27,6 +28,7 @@ export function RhythmScreen({ id }: { id: RhythmId }) {
     // Se escribe en el DOM directamente: esto ocurre en cada nota.
     current.onRating = (rating) => {
       const { combo: streak } = current.score
+      audio.effect(rating)
       if (label.current) {
         label.current.textContent = lore.ui[rating]
         label.current.className = `font-story text-4xl ${RATING_STYLE[rating]}`
