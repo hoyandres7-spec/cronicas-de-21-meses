@@ -19,6 +19,9 @@
   .game-button-quiet {
     @apply min-h-11 cursor-pointer rounded-md px-6 py-2 text-lg transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-moon;
   }
+  .puzzle-arrow {
+    @apply grid size-11 cursor-pointer place-items-center rounded-md hover:bg-night/50 focus-visible:outline-3 focus-visible:outline-moon disabled:cursor-default disabled:opacity-30;
+  }
   .hud-button {
     @apply grid size-11 cursor-pointer place-items-center rounded-md bg-night/70 text-moon transition-colors hover:bg-dusk focus-visible:outline-3 focus-visible:outline-moon;
   }

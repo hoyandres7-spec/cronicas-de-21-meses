@@ -77,6 +77,8 @@ describe('colisiones', () => {
 
 describe('mapa del jardín', () => {
   const map = new TileMap(buildGarden())
+  // Se comprueba el mapa con todas las puertas abiertas.
+  for (const o of map.data.objects) if (o.goneWith) map.data.collision[map.index(o.x, o.y)] = 0
 
   it('tiene borde sólido y aparición libre', () => {
     const { cols, rows, spawn } = map.data
@@ -87,7 +89,7 @@ describe('mapa del jardín', () => {
 
   it('permite llegar a cada cartel, banco y arco', () => {
     const area = reachable(map, map.data.spawn)
-    for (const o of map.data.objects.filter((o) => o.kind === 'sign' || o.kind === 'bench')) {
+    for (const o of map.data.objects.filter((o) => o.kind === 'sign' || o.kind === 'bench' || o.kind === 'chest')) {
       expect(area.has(map.index(o.x, o.y + 1)), o.id).toBe(true)
     }
     for (const o of map.data.objects.filter((o) => o.kind === 'arch')) {
@@ -97,6 +99,10 @@ describe('mapa del jardín', () => {
 
   it('permite llegar a todos los hallazgos', () => {
     const area = reachable(map, map.data.spawn)
+    for (const o of map.data.objects.filter((o) => o.action)) {
+      const near = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx = 0, dy = 0]) => area.has(map.index(o.x + dx, o.y + dy)))
+      expect(near, o.id).toBe(true)
+    }
     for (const p of map.data.pickups) expect(area.has(map.index(p.x, p.y)), p.id).toBe(true)
   })
 

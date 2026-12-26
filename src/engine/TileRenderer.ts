@@ -150,7 +150,7 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
   const y = object.y * TILE
   const cx = x + TILE / 2
   const feet = y + TILE
-  if (object.kind !== 'wall') ellipse(ctx, 'rgba(6,10,24,.42)', cx, feet - 4, object.kind === 'tree' ? 18 : 12, 5)
+  if (object.kind !== 'wall' && object.kind !== 'gate') ellipse(ctx, 'rgba(6,10,24,.42)', cx, feet - 4, object.kind === 'tree' ? 18 : 12, 5)
 
   switch (object.kind) {
     case 'tree': {
@@ -190,6 +190,42 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
       ctx.fillStyle = '#5a2c2a'
       ctx.fillRect(cx - 3, feet - 17, 1, 2)
       ctx.fillRect(cx + 2, feet - 17, 1, 2)
+      break
+    case 'chest':
+      ctx.fillStyle = '#6b4a35'
+      ctx.fillRect(x + 4, feet - 20, 24, 17)
+      ctx.fillStyle = '#93675b'
+      ctx.fillRect(x + 4, feet - 26, 24, 9)
+      ctx.fillStyle = '#f4c66a'
+      ctx.fillRect(x + 4, feet - 17, 24, 2)
+      ctx.fillRect(cx - 3, feet - 19, 6, 7)
+      break
+    case 'machine':
+      ctx.fillStyle = '#27304f'
+      ctx.fillRect(x + 4, feet - 42, 24, 39)
+      ctx.fillStyle = '#58617f'
+      ctx.fillRect(x + 4, feet - 45, 24, 5)
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i === 2 ? '#ffd98f' : '#10152b'
+        ctx.fillRect(x + 7 + i * 4, feet - 34, 3, 5)
+      }
+      ctx.fillStyle = '#93675b'
+      ctx.fillRect(x + 9, feet - 22, 14, 3)
+      ctx.fillRect(x + 9, feet - 16, 14, 3)
+      break
+    case 'note':
+      ctx.fillStyle = '#e8d2ac'
+      ctx.fillRect(cx - 7, feet - 22, 14, 17)
+      ctx.fillStyle = '#8a6a55'
+      for (let i = 0; i < 4; i++) ctx.fillRect(cx - 5, feet - 19 + i * 3, i % 2 ? 6 : 10, 1)
+      break
+    case 'gate':
+      ctx.fillStyle = '#1a1f35'
+      for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 8, y - 14, 3, TILE + 10)
+      ctx.fillRect(x, y - 6, TILE, 3)
+      ctx.fillRect(x, y + 16, TILE, 3)
+      ctx.fillStyle = '#f4c66a'
+      for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 8, y - 17, 3, 3)
       break
     case 'bench':
       ctx.fillStyle = '#2b2435'

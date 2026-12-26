@@ -29,6 +29,7 @@ interface GameStore {
   paused: boolean
   panel: Panel | null
   dialogue: { id: string; node: string } | null
+  puzzle: string | null
   notice: { key: number; text: string } | null
   activeBuffs: BuffId[]
   shakeIntensity: number
@@ -58,6 +59,10 @@ interface GameStore {
   tickBuffs: (dt: number) => void
   applyEffects: (effects: readonly Effect[] | undefined) => void
   startDialogue: (id: string) => boolean
+  /** Abre un acertijo pendiente; si ya se resolvió, avisa. */
+  startPuzzle: (id: string) => boolean
+  solvePuzzle: () => void
+  leavePuzzle: () => void
   /** Avanza la conversación; si hay opciones exige un índice válido. */
   advanceDialogue: (choice?: number) => void
 }
@@ -79,6 +84,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     paused: false,
     panel: null,
     dialogue: null,
+    puzzle: null,
     notice: null,
     activeBuffs: [],
     shakeIntensity: 1,
@@ -87,7 +93,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     session: 0,
     transition: (to) => {
       if (!canTransition(get().state, to)) return false
-      set({ state: to, paused: false, panel: null, dialogue: null })
+      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null })
       return true
     },
     begin: (progress = newProgress()) => {
@@ -162,6 +168,26 @@ export const useGameStore = create<GameStore>()((set, get) => {
         else if (effect.type === 'mamoncillos') s.addMamoncillos(effect.amount)
         else s.collectFragment(effect.id)
       }
+    },
+    startPuzzle: (id) => {
+      if (!(id in lore.puzzles)) return false
+      if (`acertijo/${id}` in get().progress.decisions) {
+        get().notify(lore.ui.alreadySolved)
+        return false
+      }
+      if (!get().transition('PUZZLE')) return false
+      set({ puzzle: id })
+      return true
+    },
+    solvePuzzle: () => {
+      const id = get().puzzle
+      if (!id) return
+      get().decide(`acertijo/${id}`, 'resuelto')
+      get().transition('EXPLORING')
+      get().applyEffects(lore.puzzles[id]?.effects)
+    },
+    leavePuzzle: () => {
+      if (get().puzzle) get().transition('EXPLORING')
     },
     startDialogue: (id) => {
       const dialogue = lore.dialogues[id]

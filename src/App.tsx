@@ -9,6 +9,7 @@ import { Hud } from './ui/Hud'
 import { MainMenu } from './ui/MainMenu'
 import { Notice } from './ui/Notice'
 import { PauseMenu } from './ui/PauseMenu'
+import { PuzzleScreen } from './ui/PuzzleScreen'
 import { QuickPanel } from './ui/QuickPanel'
 import { TouchControls } from './ui/TouchControls'
 
@@ -17,6 +18,7 @@ function onKey(event: KeyboardEvent): void {
   const store = useGameStore.getState()
   if (event.code === 'Escape') {
     if (store.panel) store.closePanel()
+    else if (store.puzzle && !store.paused) store.leavePuzzle()
     else store.setPaused(!store.paused)
   } else if (event.code === 'KeyI') store.togglePanel('inventory')
   else if (event.code === 'KeyC') store.togglePanel('codex')
@@ -45,6 +47,7 @@ export default function App() {
       <GameCanvas />
       {state === 'EXPLORING' && <Hud />}
       {state !== 'MENU' && <Notice />}
+      {state === 'PUZZLE' && <PuzzleScreen />}
       {state === 'DIALOGUE' && <DialogueBox />}
       {active && (
         <>

@@ -47,6 +47,7 @@ export class MapScene implements Scene {
   private torchAngle = Math.PI / 2
   private time = 0
   private restTimer = 0
+  private seenDecisions: Readonly<Record<string, string>> | null = null
 
   constructor(data: TileMapData, start: Vec2 | null = null, atmosphere: Atmosphere = NIGHT) {
     this.map = new TileMap(data)
@@ -77,6 +78,7 @@ export class MapScene implements Scene {
     this.time += dt
     const { player, particles } = this
     const store = useGameStore.getState()
+    this.openGates(store.progress.decisions)
     if (input) {
       store.tickBuffs(dt)
       // El descanso solo devuelve un mínimo: para más, hay que comer algo rico.
@@ -90,7 +92,8 @@ export class MapScene implements Scene {
     } : STILL)
     if (input?.wasPressed('interact')) {
       const target = this.nearby()
-      if (target?.dialogue) useGameStore.getState().startDialogue(target.dialogue)
+      if (target?.action?.type === 'dialogue') store.startDialogue(target.action.id)
+      else if (target?.action) store.startPuzzle(target.action.id)
     }
     if (player.dashing && !wasDashing) {
       particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
@@ -137,6 +140,21 @@ export class MapScene implements Scene {
       ctx.fillRect(Math.round(at.x), Math.round(at.y), 2, 2)
     }
     this.particles.render(ctx, true)
+    const target = this.nearby()
+    if (target && useGameStore.getState().state === 'EXPLORING') this.drawHint(ctx, target)
+  }
+
+  /** Retira los obstáculos cuya decisión ya se tomó. */
+  private openGates(decisions: Readonly<Record<string, string>>): void {
+    if (decisions === this.seenDecisions) return
+    this.seenDecisions = decisions
+    const { data } = this.map
+    const gone = data.objects.filter((o) => o.goneWith !== undefined && o.goneWith in decisions)
+    for (const object of gone) {
+      data.collision[this.map.index(object.x, object.y)] = 0
+      this.particles.emit('glint', (object.x + 0.5) * TILE, (object.y + 0.5) * TILE, 6)
+    }
+    if (gone.length > 0) data.objects = data.objects.filter((o) => !gone.includes(o))
   }
 
   private rest(dt: number): void {
@@ -164,7 +182,7 @@ export class MapScene implements Scene {
     let best: MapObject | undefined
     let distance = 56
     for (const object of this.map.data.objects) {
-      if (!object.dialogue) continue
+      if (!object.action) continue
       const d = Math.hypot((object.x + 0.5) * TILE - x, (object.y + 0.75) * TILE - y)
       if (d < distance) {
         best = object
@@ -172,6 +190,19 @@ export class MapScene implements Scene {
       }
     }
     return best
+  }
+
+  private drawHint(ctx: CanvasRenderingContext2D, target: MapObject): void {
+    const tall = target.kind === 'machine' ? 58 : 46
+    const x = Math.round((target.x + 0.5) * TILE)
+    const y = Math.round((target.y + 1) * TILE - tall + Math.sin(this.time * 4) * 2)
+    ctx.fillStyle = '#f3f0ff'
+    ctx.fillRect(x - 8, y - 8, 16, 15)
+    ctx.fillRect(x - 2, y + 7, 4, 3)
+    // La E se dibuja con píxeles para que conserve la nitidez del mundo.
+    ctx.fillStyle = '#10152b'
+    ctx.fillRect(x - 3, y - 5, 2, 9)
+    for (const row of [-5, -1, 3]) ctx.fillRect(x - 3, y + row, 6, 1.5)
   }
 
   private lights(): Light[] {

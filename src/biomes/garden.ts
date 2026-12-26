@@ -17,8 +17,8 @@ export function buildGarden(): TileMapData {
   const fill = (x: number, y: number, w: number, h: number, tile: GroundTile) => {
     for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) ground[at(c, r)] = tile
   }
-  const place = (kind: PropKind, x: number, y: number, solid = true, dialogue?: string) => {
-    objects.push({ id: `${kind}-${x}-${y}`, kind, x, y, ...(dialogue && { dialogue }) })
+  const place = (kind: PropKind, x: number, y: number, solid = true, extra: Partial<MapObject> = {}) => {
+    objects.push({ id: `${kind}-${x}-${y}`, kind, x, y, ...extra })
     if (solid) collision[at(x, y)] = 1
   }
 
@@ -40,13 +40,17 @@ export function buildGarden(): TileMapData {
     if (Math.abs(x - GATE_COL) > 1) place('wall', x, WALL_ROW)
   }
   place('arch', GATE_COL, WALL_ROW, false)
-  place('lumbre', GATE_COL + 1, 20, true, 'lumbre')
+  place('lumbre', GATE_COL + 1, 20, true, { action: { type: 'dialogue', id: 'lumbre' } })
+  for (let x = GATE_COL - 1; x <= GATE_COL + 1; x++) place('gate', x, WALL_ROW, true, { goneWith: 'puerta/jardin' })
+  place('chest', 24, 5, true, { action: { type: 'puzzle', id: 'cofre' } })
+  place('machine', 22, 14, true, { action: { type: 'puzzle', id: 'faroles' } })
+  place('note', 36, 21, false, { action: { type: 'puzzle', id: 'banco' } })
 
   for (const [x, y] of [[20, 18], [28, 18], [20, 24], [28, 24], [21, 5], [27, 5], [10, 19], [38, 19]] as const) {
     place('lamp', x, y)
   }
   for (const [x, y] of [[12, 19], [34, 19], [22, 5]] as const) place('bench', x, y)
-  for (const [x, y] of [[26, 14], [8, 19]] as const) place('sign', x, y)
+  for (const [x, y] of [[26, 14], [8, 19]] as const) place('sign', x, y, true, { action: { type: 'dialogue', id: 'cartel' } })
 
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {

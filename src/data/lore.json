@@ -34,7 +34,15 @@
     "constellation": "Constelación de Palabras",
     "lockedFragment": "El Fragmento {id} sigue perdido en alguna parte.",
     "time": "Tiempo de juego",
-    "timeValue": "{hours} h {minutes} min"
+    "timeValue": "{hours} h {minutes} min",
+    "check": "Comprobar",
+    "leave": "Dejarlo por ahora",
+    "previous": "Anterior en la rueda",
+    "next": "Siguiente en la rueda",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "lamp": "Farol",
+    "alreadySolved": "Este acertijo ya está resuelto."
   },
   "speakers": {
     "vanesa": {
@@ -142,6 +150,16 @@
           "speaker": "lumbre",
           "mood": "feliz",
           "text": "Sigue tu linterna. Lo oscuro solo está esperando a que lo mires."
+        }
+      }
+    },
+    "cartel": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Prohibido pisar el césped. Prohibido también dejar de mirarlo.» Este campus tiene opiniones."
         }
       }
     }
@@ -310,5 +328,116 @@
       "icon": "heart",
       "dedication": "Veintiún meses. Gracias por cada luz que encendiste."
     }
-  ]
+  ],
+  "puzzles": {
+    "cofre": {
+      "type": "lock",
+      "title": "El cofre del jardín",
+      "prompt": "Tres ruedas. En la tapa alguien escribió: «el día, el mes y el equipo».",
+      "hint": "El día y el mes de cada aniversario. El equipo tiene fruta.",
+      "success": "El cofre se abre con un suspiro.",
+      "wheels": [
+        [
+          "20",
+          "22",
+          "24",
+          "26",
+          "28"
+        ],
+        [
+          "enero",
+          "marzo",
+          "junio",
+          "octubre"
+        ],
+        [
+          "uva",
+          "mango",
+          "piña",
+          "mamoncillo"
+        ]
+      ],
+      "solution": [
+        "26",
+        "marzo",
+        "mamoncillo"
+      ],
+      "effects": [
+        {
+          "type": "item",
+          "id": "pasiflora",
+          "amount": 1
+        },
+        {
+          "type": "mamoncillos",
+          "amount": 3
+        }
+      ]
+    },
+    "banco": {
+      "type": "order",
+      "title": "La nota del banco",
+      "prompt": "Los renglones de esta nota se desordenaron. Léela en voz alta y ponlos en su sitio.",
+      "hint": "Primero llueve. El abrazo va al final.",
+      "success": "Ahora sí se entiende.",
+      "items": [
+        "Empezó a caer un aguacero.",
+        "La moto se quedó en la U.",
+        "«En quince minutos te recojo».",
+        "Y llegué por ti."
+      ],
+      "effects": [
+        {
+          "type": "item",
+          "id": "helado",
+          "amount": 1
+        }
+      ]
+    },
+    "faroles": {
+      "type": "switches",
+      "title": "Faroles caprichosos",
+      "prompt": "Cada farol cambia también a sus vecinos. Enciéndelos todos.",
+      "hint": "Bastan dos pulsaciones. Ninguna está en los extremos.",
+      "success": "Todos encendidos. El jardín respira.",
+      "links": [
+        [
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3
+        ]
+      ],
+      "start": [
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "effects": [
+        {
+          "type": "energy",
+          "amount": 20
+        },
+        {
+          "type": "decide",
+          "key": "puerta/jardin",
+          "value": "abierta"
+        }
+      ]
+    }
+  }
 }

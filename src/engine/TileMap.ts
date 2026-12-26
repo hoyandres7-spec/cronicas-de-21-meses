@@ -5,7 +5,9 @@ export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate'
+
+export type MapAction = { type: 'dialogue' | 'puzzle'; id: string }
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
@@ -13,8 +15,10 @@ export interface MapObject {
   kind: PropKind
   x: number
   y: number
-  /** Conversación que abre al interactuar. */
-  dialogue?: string
+  /** Lo que ocurre al pulsar E cerca. */
+  action?: MapAction
+  /** El objeto desaparece, y deja paso, cuando existe esta decisión. */
+  goneWith?: string
 }
 
 /** Hallazgo que se recoge al tocarlo. */

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { dialogueSchema } from '../dialogue/schema'
+import { puzzleSchema } from '../puzzles/schema'
 import { BUFF_IDS, ITEM_IDS } from '../store/items'
 import { fragmentsSchema } from './fragments'
 import raw from './lore.json'
@@ -40,6 +41,14 @@ export const loreSchema = z.strictObject({
     saveFailed: text,
     continueHint: text,
     use: text,
+    check: text,
+    leave: text,
+    previous: text,
+    next: text,
+    moveUp: text,
+    moveDown: text,
+    lamp: text,
+    alreadySolved: text,
     gotItem: text,
     gotMamoncillo: text,
     gotFragment: text,
@@ -50,6 +59,7 @@ export const loreSchema = z.strictObject({
   buffs: z.record(z.enum(BUFF_IDS), text),
   speakers: z.record(text, z.strictObject({ name: text, pitch: z.number().positive() })),
   dialogues: z.record(text, dialogueSchema),
+  puzzles: z.record(text, puzzleSchema),
 }).superRefine((data, ctx) => {
   for (const [id, dialogue] of Object.entries(data.dialogues)) {
     for (const node of Object.values(dialogue.nodes)) {
