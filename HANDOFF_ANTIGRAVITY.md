@@ -2,9 +2,9 @@
 
 Cierre de la Etapa 1. El juego está completo y se puede jugar de principio a fin. Todo el arte y el sonido son procedurales: no hay imágenes ni audios externos. Este documento indica dónde mejorarlos sin tocar la lógica.
 
-## Pendiente antes de entregar el regalo
+## La dedicatoria
 
-**La dedicatoria final la escribe Miguel.** Está en `src/data/lore.json`, en `letter.FINAL_SECRET_MESSAGE`:
+**La dedicatoria final la escribió Miguel.** Está en `src/data/lore.json`, en `letter.FINAL_SECRET_MESSAGE`:
 
 ```json
 "FINAL_SECRET_MESSAGE": [
@@ -13,7 +13,7 @@ Cierre de la Etapa 1. El juego está completo y se puede jugar de principio a fi
 ]
 ```
 
-Cada texto de la lista es una página de la carta y `\n` separa líneas. Hoy contiene una frase provisional. No la reescribas ni inventes otra.
+Cada texto de la lista es una página de la carta y `\n` separa líneas. Es su texto definitivo: no lo reescribas ni lo corrijas.
 
 ## Puesta en marcha
 
@@ -103,7 +103,7 @@ Para usar hojas de sprites, carga las imágenes antes de `engine.start()` en `sr
 
 ## Lista de verificación para el despliegue
 
-- [ ] Dedicatoria de Miguel escrita en `FINAL_SECRET_MESSAGE`
+- [x] Dedicatoria de Miguel escrita en `FINAL_SECRET_MESSAGE`
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` sin errores
 - [ ] Partida nueva completa jugada a mano, de principio a fin
 - [ ] Controles táctiles probados en un teléfono real (en la Etapa 1 no se probaron en uno)
