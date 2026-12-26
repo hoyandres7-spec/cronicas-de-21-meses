@@ -1,13 +1,14 @@
-import type { Rect, Size, Vec2 } from '../types/game'
-import { ellipse, makeCanvas } from './canvas'
-import { moveBody } from './Collision'
+import type { Size, Vec2 } from '../types/game'
+import { makeCanvas } from './canvas'
 import type { Input } from './Input'
+import { GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
 import type { Scene } from './Scene'
 import { TILE, TileMap, type TileMapData } from './TileMap'
 import { TileRenderer } from './TileRenderer'
+import { drawShadow, drawVanesa } from './vanesaSprite'
 
-const SPEED = 105
+const STILL = { direction: { x: 0, y: 0 }, dash: false, interact: false }
 
 function paintGlow(): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(256, 256)
@@ -20,14 +21,15 @@ function paintGlow(): HTMLCanvasElement {
   return canvas
 }
 
-/** Exploración sobre un tilemap, guiada por una pequeña luz. */
+/** Exploración de un tilemap con Vanesa. */
 export class MapScene implements Scene {
   readonly world: Size
   private readonly map: TileMap
   private readonly tiles: TileRenderer
   private readonly glow = paintGlow()
-  private readonly body: Rect
+  private readonly player: Player
   private readonly lamps: Vec2[]
+  private readonly lampFeet: Vec2[]
   private readonly fireflies: { x: number; y: number; phase: number }[]
   private time = 0
 
@@ -35,41 +37,52 @@ export class MapScene implements Scene {
     this.map = new TileMap(data)
     this.tiles = new TileRenderer(this.map)
     this.world = this.map.size
-    this.body = { x: data.spawn.x * TILE + 9, y: data.spawn.y * TILE + 12, w: 14, h: 10 }
+    this.player = new Player(data.spawn)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
+    this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
     this.fireflies = Array.from({ length: 90 }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
     }))
   }
 
   get focus(): Vec2 {
-    return { x: this.body.x + this.body.w / 2, y: this.body.y + this.body.h / 2 }
+    const { x, y } = this.player.feet
+    return { x, y: y - 16 }
   }
 
   update(dt: number, input: Input | null): void {
     this.time += dt
-    if (!input) return
-    const direction = input.direction()
-    moveBody(this.map, this.body, { x: direction.x * SPEED * dt, y: direction.y * SPEED * dt })
+    this.player.update(dt, this.map, input ? {
+      direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
+    } : STILL)
   }
 
   render(ctx: CanvasRenderingContext2D, view: Vec2, size: Size): void {
     this.tiles.drawGround(ctx, view, size)
-    const { x, y } = this.focus
-    const hover = Math.sin(this.time * 3) * 2
+    const { player } = this
+    const { x, y } = player.feet
+    // Bajo el personaje: encima quemaría los colores del sprite.
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    this.drawGlow(ctx, x, y - 10, 110 + 20 * player.dashCharge)
+    ctx.restore()
     this.tiles.drawSorted(ctx, view, size, [{
-      feet: this.body.y + this.body.h,
+      feet: y,
       draw: (c) => {
-        ellipse(c, 'rgba(6,10,24,.45)', x, y + 4, 8, 4)
-        ellipse(c, '#f4c66a', x, y - 13 + hover, 7)
-        ellipse(c, '#fff4d0', x, y - 14 + hover, 4)
+        c.save()
+        for (const ghost of player.ghosts) {
+          c.globalAlpha = (ghost.life / GHOST_LIFE) * 0.4
+          drawVanesa(c, ghost.x, ghost.y, { facing: ghost.facing, pose: 'walk', stride: ghost.stride, time: 1 })
+        }
+        c.restore()
+        drawShadow(c, x, y, this.lampFeet)
+        drawVanesa(c, x, y, player)
       },
     }])
     this.tiles.drawUpper(ctx, view, size)
 
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
-    this.drawGlow(ctx, x, y - 13, 150)
     for (const lamp of this.lamps) this.drawGlow(ctx, lamp.x, lamp.y, 180)
     for (const fly of this.fireflies) {
       const a = this.time * 0.7 + fly.phase

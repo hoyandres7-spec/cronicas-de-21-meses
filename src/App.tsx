@@ -5,6 +5,7 @@ import { useGameStore } from './store/gameStore'
 import { GameCanvas } from './ui/GameCanvas'
 import { MainMenu } from './ui/MainMenu'
 import { PauseMenu } from './ui/PauseMenu'
+import { TouchControls } from './ui/TouchControls'
 
 export default function App() {
   const state = useGameStore((s) => s.state)
@@ -24,8 +25,9 @@ export default function App() {
     <div className="relative h-dvh overflow-hidden bg-night text-moon">
       <GameCanvas />
       {state !== 'MENU' && !paused && (
-        <p className="absolute right-4 bottom-4 text-sm text-mist">{lore.ui.pauseHint}</p>
+        <p className="absolute right-4 bottom-4 text-sm text-mist pointer-coarse:hidden">{lore.ui.controls}</p>
       )}
+      {state === 'EXPLORING' && !paused && <TouchControls />}
       <AnimatePresence>
         {state === 'MENU' && <MainMenu key="menu" />}
         {paused && <PauseMenu key="pause" />}

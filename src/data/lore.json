@@ -6,8 +6,11 @@
     "paused": "En pausa",
     "resume": "Continuar",
     "quit": "Volver al inicio",
+    "pause": "Pausa",
+    "dash": "Impulso",
+    "interact": "Interactuar",
     "shake": "Vibración de cámara",
-    "pauseHint": "Esc para pausar",
+    "controls": "WASD o flechas para caminar, Shift para impulso, E para interactuar, Esc para pausar",
     "canvasLabel": "Mundo del juego"
   }
 }

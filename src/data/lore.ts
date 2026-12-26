@@ -11,8 +11,11 @@ export const loreSchema = z.strictObject({
     paused: text,
     resume: text,
     quit: text,
+    pause: text,
+    dash: text,
+    interact: text,
     shake: text,
-    pauseHint: text,
+    controls: text,
     canvasLabel: text,
   }),
 })

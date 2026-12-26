@@ -1,4 +1,5 @@
 import type { Vec2 } from '../types/game'
+import { touch } from './touch'
 
 const KEYS = {
   up: ['KeyW', 'ArrowUp'],
@@ -42,6 +43,7 @@ export class Input {
   }
 
   wasPressed(action: Action): boolean {
+    if ((action === 'dash' || action === 'interact') && touch.pressed.has(action)) return true
     return KEYS[action].some((code) => this.pressed.has(code))
   }
 
@@ -49,18 +51,21 @@ export class Input {
   direction(): Vec2 {
     const x = Number(this.isDown('right')) - Number(this.isDown('left'))
     const y = Number(this.isDown('down')) - Number(this.isDown('up'))
-    const length = Math.hypot(x, y) || 1
+    if (x === 0 && y === 0) return touch.direction
+    const length = Math.hypot(x, y)
     return { x: x / length, y: y / length }
   }
 
   /** Descarta las pulsaciones ya atendidas por un paso de física. */
   endStep(): void {
     this.pressed.clear()
+    touch.pressed.clear()
   }
 
   readonly clear = (): void => {
     this.held.clear()
     this.pressed.clear()
+    touch.pressed.clear()
   }
 
   private readonly onDown = (event: KeyboardEvent): void => {
