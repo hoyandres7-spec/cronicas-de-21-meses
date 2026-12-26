@@ -11,6 +11,20 @@
     "interact": "Interactuar",
     "shake": "Vibración de cámara",
     "controls": "WASD o flechas para caminar, Shift para impulso, E para interactuar, Esc para pausar",
-    "canvasLabel": "Mundo del juego"
+    "canvasLabel": "Mundo del juego",
+    "newGame": "Nueva partida",
+    "overwrite": "Ya hay una partida guardada. Si empiezas otra, la reemplazará.",
+    "keep": "Conservar la guardada",
+    "confirmNew": "Empezar de nuevo",
+    "energy": "Energía",
+    "fragments": "Fragmentos de Tiempo",
+    "mamoncillos": "Mamoncillos",
+    "inventory": "Inventario",
+    "inventoryEmpty": "El bolso está vacío por ahora.",
+    "codex": "El Códice",
+    "found": "encontrado",
+    "locked": "sin encontrar",
+    "close": "Cerrar",
+    "saveFailed": "No se puede guardar la partida en este navegador."
   }
 }

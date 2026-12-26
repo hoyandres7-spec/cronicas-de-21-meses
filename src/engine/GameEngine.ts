@@ -1,5 +1,6 @@
 import { buildGarden } from '../biomes/garden'
-import { useGameStore } from '../store/gameStore'
+import { Autosave } from '../store/autosave'
+import { useGameStore, worldActive } from '../store/gameStore'
 import { Camera } from './Camera'
 import { FixedStep } from './FixedStep'
 import { Input } from './Input'
@@ -13,11 +14,10 @@ export class GameEngine {
   private readonly viewport: Viewport
   private readonly clock = new FixedStep()
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  private readonly input = new Input(() => {
-    const { state, paused } = useGameStore.getState()
-    return state === 'EXPLORING' && !paused
-  })
+  private readonly input = new Input(() => worldActive(useGameStore.getState()))
   private scene: Scene = new MapScene(buildGarden())
+  private readonly autosave = new Autosave(() => this.scene.position)
+  private session = useGameStore.getState().session
   private frame: number | null = null
   private last = 0
 
@@ -39,6 +39,7 @@ export class GameEngine {
   start(): void {
     if (this.frame !== null) return
     this.input.attach()
+    this.autosave.attach()
     document.addEventListener('visibilitychange', this.onVisibility)
     this.resetClock()
     this.frame = requestAnimationFrame(this.tick)
@@ -49,11 +50,13 @@ export class GameEngine {
     cancelAnimationFrame(this.frame)
     this.frame = null
     this.input.detach()
+    this.autosave.detach()
     document.removeEventListener('visibilitychange', this.onVisibility)
   }
 
   private readonly onVisibility = (): void => {
     this.input.clear()
+    if (document.hidden) this.autosave.flush()
     this.resetClock()
   }
 
@@ -70,17 +73,26 @@ export class GameEngine {
     this.frame = requestAnimationFrame(this.tick)
     const delta = (now - this.last) / 1000
     this.last = now
-    const { state, paused, shakeIntensity } = useGameStore.getState()
+    const store = useGameStore.getState()
+    const { state, shakeIntensity, session, progress } = store
+    if (session !== this.session) {
+      this.session = session
+      this.setScene(new MapScene(buildGarden(), progress.position))
+    }
+    const active = worldActive(store)
     this.camera.shakeScale = this.reducedMotion.matches ? 0 : shakeIntensity
     this.scene.particles.density = this.reducedMotion.matches ? 0.25 : 1
     this.fitView()
-    if (state !== 'EXPLORING' || paused) this.input.clear()
-    if (!paused) this.clock.advance(delta, this.step)
+    if (!active) this.input.clear()
+    // En el menú el mundo sigue vivo de fondo.
+    if (active || state === 'MENU') this.clock.advance(delta, this.step)
     this.render()
   }
 
   private readonly step = (dt: number): void => {
-    this.scene.update(dt, useGameStore.getState().state === 'EXPLORING' ? this.input : null, this.camera, this.viewport.view)
+    const playing = useGameStore.getState().state === 'EXPLORING'
+    if (playing) this.autosave.tick(dt)
+    this.scene.update(dt, playing ? this.input : null, this.camera, this.viewport.view)
     this.input.endStep()
     this.camera.update(this.scene.focus, dt)
   }

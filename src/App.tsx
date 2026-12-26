@@ -1,22 +1,31 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect } from 'react'
 import { lore } from './data/lore'
-import { useGameStore } from './store/gameStore'
+import { useGameStore, worldActive } from './store/gameStore'
 import { GameCanvas } from './ui/GameCanvas'
+import { Hud } from './ui/Hud'
 import { MainMenu } from './ui/MainMenu'
 import { PauseMenu } from './ui/PauseMenu'
+import { QuickPanel } from './ui/QuickPanel'
 import { TouchControls } from './ui/TouchControls'
+
+function onKey(event: KeyboardEvent): void {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+  const store = useGameStore.getState()
+  if (event.code === 'Escape') {
+    if (store.panel) store.closePanel()
+    else store.setPaused(!store.paused)
+  } else if (event.code === 'KeyI') store.togglePanel('inventory')
+  else if (event.code === 'KeyC') store.togglePanel('codex')
+}
 
 export default function App() {
   const state = useGameStore((s) => s.state)
   const paused = useGameStore((s) => s.paused)
+  const panel = useGameStore((s) => s.panel)
+  const active = useGameStore(worldActive)
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.code !== 'Escape' || event.repeat) return
-      const store = useGameStore.getState()
-      store.setPaused(!store.paused)
-    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
@@ -24,12 +33,16 @@ export default function App() {
   return (
     <div className="relative h-dvh overflow-hidden bg-night text-moon">
       <GameCanvas />
-      {state !== 'MENU' && !paused && (
-        <p className="absolute right-4 bottom-4 text-sm text-mist pointer-coarse:hidden">{lore.ui.controls}</p>
+      {state === 'EXPLORING' && <Hud />}
+      {active && (
+        <>
+          <p className="absolute right-4 bottom-4 text-sm text-mist pointer-coarse:hidden">{lore.ui.controls}</p>
+          <TouchControls />
+        </>
       )}
-      {state === 'EXPLORING' && !paused && <TouchControls />}
       <AnimatePresence>
         {state === 'MENU' && <MainMenu key="menu" />}
+        {panel && <QuickPanel key="panel" panel={panel} />}
         {paused && <PauseMenu key="pause" />}
       </AnimatePresence>
     </div>

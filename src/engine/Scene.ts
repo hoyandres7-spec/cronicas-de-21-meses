@@ -6,6 +6,8 @@ export interface Scene {
   readonly world: Size
   /** Punto que sigue la cámara. */
   readonly focus: Vec2
+  /** Posición que se guarda en la partida. */
+  readonly position: Vec2
   readonly particles: Particles
   /** `input` es null cuando la persona no controla el mundo. */
   update(dt: number, input: Input | null, view: Vec2, size: Size): void

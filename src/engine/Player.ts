@@ -47,6 +47,14 @@ export class Player {
     this.body = { x: tile.x * TILE + 9, y: tile.y * TILE + 12, w: 14, h: 10 }
   }
 
+  /** Coloca los pies en un punto si está libre; si no, conserva la posición. */
+  placeAt(feet: Vec2, map: TileMap): boolean {
+    const target = { ...this.body, x: feet.x - this.body.w / 2, y: feet.y - this.body.h }
+    if (map.overlaps(target)) return false
+    Object.assign(this.body, target)
+    return true
+  }
+
   /** Centro de los pies. */
   get feet(): Vec2 {
     return { x: this.body.x + this.body.w / 2, y: this.body.y + this.body.h }

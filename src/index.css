@@ -6,6 +6,10 @@
   --color-moon: #f3f0ff;
   --color-mist: #b9c3e2;
   --color-gold: #f4c66a;
+  --color-ember: #e27a66;
+  --color-leaf: #a9c86a;
+  --color-leaf-dark: #55783f;
+  --text-shadow-hud: 0 1px 3px #080c20;
   --font-story: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-sans: 'Trebuchet MS', 'Segoe UI', sans-serif;
 }
@@ -14,6 +18,9 @@
   .game-button,
   .game-button-quiet {
     @apply min-h-11 cursor-pointer rounded-md px-6 py-2 text-lg transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-moon;
+  }
+  .hud-button {
+    @apply grid size-11 cursor-pointer place-items-center rounded-md bg-night/70 text-moon transition-colors hover:bg-dusk focus-visible:outline-3 focus-visible:outline-moon;
   }
   .game-button { @apply bg-gold text-night hover:bg-moon; }
   .game-button-quiet { @apply bg-dusk text-moon hover:bg-mist hover:text-night; }

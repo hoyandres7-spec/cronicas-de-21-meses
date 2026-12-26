@@ -41,17 +41,22 @@ export class MapScene implements Scene {
   private torchAngle = Math.PI / 2
   private time = 0
 
-  constructor(data: TileMapData, atmosphere: Atmosphere = NIGHT) {
+  constructor(data: TileMapData, start: Vec2 | null = null, atmosphere: Atmosphere = NIGHT) {
     this.map = new TileMap(data)
     this.tiles = new TileRenderer(this.map)
     this.atmosphere = atmosphere
     this.world = this.map.size
     this.player = new Player(data.spawn)
+    if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
     this.fireflies = Array.from({ length: 60 }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
     }))
+  }
+
+  get position(): Vec2 {
+    return this.player.feet
   }
 
   get focus(): Vec2 {
