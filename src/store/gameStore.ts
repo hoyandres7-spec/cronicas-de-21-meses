@@ -112,6 +112,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const { fragments } = get().progress
       if (!Number.isInteger(id) || id < 1 || id > FRAGMENT_TOTAL || fragments.includes(id)) return false
       patch({ fragments: [...fragments, id].sort((a, b) => a - b) })
+      get().notify(fill(lore.ui.gotFragment, { id, name: lore.fragments[id - 1]?.title ?? '' }))
       return true
     },
     addMamoncillos: (amount) => patch({ mamoncillos: Math.max(0, get().progress.mamoncillos + Math.trunc(amount)) }),

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dialogueSchema } from '../dialogue/schema'
 import { BUFF_IDS, ITEM_IDS } from '../store/items'
+import { fragmentsSchema } from './fragments'
 import raw from './lore.json'
 
 const text = z.string().min(1)
@@ -29,7 +30,11 @@ export const loreSchema = z.strictObject({
     inventory: text,
     inventoryEmpty: text,
     codex: text,
-    found: text,
+    gallery: text,
+    constellation: text,
+    lockedFragment: text,
+    time: text,
+    timeValue: text,
     locked: text,
     close: text,
     saveFailed: text,
@@ -40,6 +45,8 @@ export const loreSchema = z.strictObject({
     gotFragment: text,
   }),
   items: z.record(z.enum(ITEM_IDS), z.strictObject({ name: text, description: text, effect: text })),
+  constellation: z.array(text).length(3),
+  fragments: fragmentsSchema,
   buffs: z.record(z.enum(BUFF_IDS), text),
   speakers: z.record(text, z.strictObject({ name: text, pitch: z.number().positive() })),
   dialogues: z.record(text, dialogueSchema),
