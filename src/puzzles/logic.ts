@@ -22,6 +22,12 @@ export function move<T>(items: readonly T[], from: number, by: -1 | 1): T[] {
   return result
 }
 
+/** Une dos extremos; cada uno participa en una sola conexión. */
+export function connect(links: Readonly<Record<string, string>>, clue: string, meaning: string): Record<string, string> {
+  const rest = Object.entries(links).filter(([c, m]) => c !== clue && m !== meaning)
+  return { ...Object.fromEntries(rest), [clue]: meaning }
+}
+
 export const sameOrder = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value, i) => value === b[i])
 

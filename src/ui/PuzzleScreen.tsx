@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { lore } from '../data/lore'
-import { move, press, sameOrder, shuffled } from '../puzzles/logic'
+import { connect, move, press, sameOrder, shuffled } from '../puzzles/logic'
 import type { Puzzle } from '../puzzles/schema'
 import { useGameStore } from '../store/gameStore'
 
@@ -37,7 +37,7 @@ function Screen({ puzzle }: { puzzle: Puzzle }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
       className="absolute inset-0 grid place-items-center overflow-y-auto bg-night/92 p-6 outline-none"
     >
-      <div className="flex w-full max-w-2xl flex-col gap-6">
+      <div className="flex w-full max-w-3xl flex-col gap-6">
         <div>
           <h2 id="puzzle-title" className="font-story text-4xl">{puzzle.title}</h2>
           <p className="mt-2 text-lg text-mist">{puzzle.prompt}</p>
@@ -45,6 +45,7 @@ function Screen({ puzzle }: { puzzle: Puzzle }) {
         <motion.div animate={tried && !reduced ? { x: [0, -8, 8, -4, 0] } : { x: 0 }} transition={{ duration: 0.3 }}>
           {puzzle.type === 'lock' && <LockBoard puzzle={puzzle} onChange={change} locked={done} />}
           {puzzle.type === 'order' && <OrderBoard puzzle={puzzle} onChange={change} locked={done} />}
+          {puzzle.type === 'deduction' && <DeductionBoard puzzle={puzzle} onChange={change} locked={done} />}
           {puzzle.type === 'switches' && <SwitchBoard puzzle={puzzle} onChange={change} locked={done} />}
         </motion.div>
         <p role="status" className={`min-h-7 text-lg ${done ? 'text-gold' : 'text-mist'}`}>{done ? puzzle.success : tried ? puzzle.hint : ''}</p>
@@ -103,6 +104,63 @@ function OrderBoard({ puzzle, onChange, locked }: BoardProps<'order'>) {
         </motion.li>
       ))}
     </ol>
+  )
+}
+
+function DeductionBoard({ puzzle, onChange, locked }: BoardProps<'deduction'>) {
+  const [links, setLinks] = useState<Record<string, string>>({})
+  const [active, setActive] = useState<string | null>(puzzle.pairs[0]?.clue ?? null)
+  const meanings = useState(() => shuffled(puzzle.pairs.map((p) => p.meaning)))[0]
+  const row = (i: number) => ((i + 0.5) / puzzle.pairs.length) * 100
+  const pick = (meaning: string) => {
+    if (!active) return
+    const next = connect(links, active, meaning)
+    setLinks(next)
+    setActive(puzzle.pairs.find((p) => !(p.clue in next))?.clue ?? active)
+    onChange(puzzle.pairs.every((p) => next[p.clue] === p.meaning))
+  }
+  return (
+    <div>
+      <p className="mb-3 text-mist">{lore.ui.chooseClue}</p>
+      <div className="grid grid-cols-[2fr_1fr_3fr]">
+        <ul className="grid auto-rows-fr gap-2">
+          {puzzle.pairs.map(({ clue }) => (
+            <li key={clue}>
+              <button
+                type="button" disabled={locked} aria-pressed={active === clue} onClick={() => setActive(clue)}
+                className={`size-full min-h-16 cursor-pointer rounded-md px-3 text-left ${active === clue ? 'bg-gold text-night' : 'bg-[#e8d2ac] text-night/90'}`}
+              >
+                {clue}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="size-full">
+          {puzzle.pairs.map(({ clue }, i) => {
+            const target = meanings.indexOf(links[clue] ?? '')
+            return target < 0 ? null : (
+              <motion.path
+                key={`${clue}-${target}`} d={`M0 ${row(i)}C50 ${row(i)} 50 ${row(target)} 100 ${row(target)}`}
+                fill="none" stroke={active === clue ? '#f4c66a' : '#e27a66'} strokeWidth="3" vectorEffect="non-scaling-stroke"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }}
+              />
+            )
+          })}
+        </svg>
+        <ul className="grid auto-rows-fr gap-2">
+          {meanings.map((meaning) => (
+            <li key={meaning}>
+              <button
+                type="button" disabled={locked} onClick={() => pick(meaning)}
+                className={`size-full min-h-16 cursor-pointer rounded-md border-2 bg-dusk px-3 text-left hover:border-mist ${Object.values(links).includes(meaning) ? 'border-ember' : 'border-transparent'}`}
+              >
+                {meaning}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   )
 }
 

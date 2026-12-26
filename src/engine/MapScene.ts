@@ -1,13 +1,15 @@
 import type { BiomeId } from '../store/save'
 import type { Size, Vec2 } from '../types/game'
+import { lore } from '../data/lore'
 import { type Atmosphere, THEMES } from '../biomes/themes'
 import { useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import type { Input } from './Input'
-import { Lighting, type Light } from './Lighting'
+import { illuminates, Lighting, type Light } from './Lighting'
 import { Particles } from './Particles'
 import { type Facing, GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
+import { Reveal } from './Reveal'
 import type { Scene } from './Scene'
 import { drawPickup } from './pickupSprites'
 import { type MapObject, type Pickup, TILE, TileMap, type TileMapData } from './TileMap'
@@ -35,11 +37,13 @@ export class MapScene implements Scene {
   private readonly lamps: Vec2[]
   private readonly lampFeet: Vec2[]
   private readonly portals: Vec2[]
+  private readonly windows: Vec2[]
   private readonly fireflies: Firefly[]
   private pickups: Pickup[]
   private torchAngle = Math.PI / 2
   private time = 0
   private restTimer = 0
+  private readonly reveal = new Reveal()
   private seenDecisions: Readonly<Record<string, string>> | null = null
 
   constructor(data: TileMapData, start: Vec2 | null = null, from: BiomeId | null = null) {
@@ -51,12 +55,16 @@ export class MapScene implements Scene {
     this.world = this.map.size
     // Al volver de otra zona se aparece frente a su portal.
     const door = data.objects.find((o) => o.action?.type === 'travel' && o.action.to === from)
+    for (const o of data.objects) {
+      if (o.hidden && `revelado/${o.id}` in useGameStore.getState().progress.decisions) o.hidden = false
+    }
     this.player = new Player(door ? { x: door.x, y: door.y + 1 } : data.spawn)
     if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     const { decisions } = useGameStore.getState().progress
     this.pickups = data.pickups.filter((p) => !(`hallazgo/${data.id}/${p.id}` in decisions))
     this.portals = data.objects.filter((o) => o.kind === 'portal').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE + 10 }))
+    this.windows = data.objects.filter((o) => o.kind === 'classroom' && hash(o.x, 77) > 0.3).map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 4 }))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
     this.fireflies = Array.from({ length: theme.palette.fireflies }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
@@ -104,6 +112,7 @@ export class MapScene implements Scene {
     const turn = FACING_ANGLE[player.facing] - this.torchAngle
     this.torchAngle += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt))
 
+    if (input) this.searchClues(dt)
     for (const { kind, rate } of this.atmosphere.weather) particles.ambient(kind, rate, dt, view, size)
     particles.update(dt)
   }
@@ -156,6 +165,30 @@ export class MapScene implements Scene {
     if (gone.length > 0) data.objects = data.objects.filter((o) => !gone.includes(o))
   }
 
+  private searchClues(dt: number): void {
+    const torch = this.torch()
+    for (const object of this.map.data.objects) {
+      if (!object.hidden) continue
+      const at = { x: (object.x + 0.5) * TILE, y: (object.y + 0.6) * TILE }
+      if (illuminates(torch, at) && Math.sin(this.time * 40) > 0.6) this.particles.emit('spark', at.x, at.y, 1)
+      if (!this.reveal.update(object.id, at, torch, dt)) continue
+      object.hidden = false
+      const store = useGameStore.getState()
+      store.decide(`revelado/${object.id}`, 'si')
+      store.notify(lore.ui.revealed)
+      this.particles.emit('glint', at.x, at.y, 16)
+    }
+  }
+
+  private torch(): Light {
+    const { x, y } = this.player.feet
+    return {
+      // El haz nace delante del cuerpo para no aclarar el pelo.
+      x: x + Math.cos(this.torchAngle) * 12, y: y - 14 + Math.sin(this.torchAngle) * 16, radius: 180,
+      tint: '255,232,190', intensity: 0.9, glow: 0.18, cone: { angle: this.torchAngle, spread: 1.25 },
+    }
+  }
+
   private rest(dt: number): void {
     this.restTimer += dt
     if (this.restTimer < 1) return
@@ -181,7 +214,7 @@ export class MapScene implements Scene {
     let best: MapObject | undefined
     let distance = 56
     for (const object of this.map.data.objects) {
-      if (!object.action) continue
+      if (!object.action || object.hidden) continue
       const d = Math.hypot((object.x + 0.5) * TILE - x, (object.y + 0.75) * TILE - y)
       if (d < distance) {
         best = object
@@ -192,7 +225,7 @@ export class MapScene implements Scene {
   }
 
   private drawHint(ctx: CanvasRenderingContext2D, target: MapObject): void {
-    const tall = target.kind === 'portal' ? 68 : target.kind === 'machine' ? 58 : 46
+    const tall = target.kind === 'portal' ? 68 : target.kind === 'machine' || target.kind === 'board' ? 58 : 46
     const x = Math.round((target.x + 0.5) * TILE)
     const y = Math.round((target.y + 1) * TILE - tall + Math.sin(this.time * 4) * 2)
     ctx.fillStyle = '#f3f0ff'
@@ -208,14 +241,11 @@ export class MapScene implements Scene {
     const { x, y } = this.player.feet
     return [
       { x, y: y - 16, radius: 62, tint: WARM, intensity: 0.75, glow: 0.05 },
-      {
-        // El haz nace delante del cuerpo para no aclarar el pelo.
-        x: x + Math.cos(this.torchAngle) * 12, y: y - 14 + Math.sin(this.torchAngle) * 16, radius: 180,
-        tint: '255,232,190', intensity: 0.9, glow: 0.18, cone: { angle: this.torchAngle, spread: 1.25 },
-      },
+      this.torch(),
       ...this.lamps.map((lamp, i) => ({
         ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
       })),
+      ...this.windows.map((w) => ({ ...w, radius: 62, tint: WARM, intensity: 0.75, glow: 0.2 })),
       ...this.portals.map((p) => ({ ...p, radius: 88 + Math.sin(this.time * 2) * 4, tint: '255,170,120', intensity: 0.9 })),
       ...this.pickups.map((p) => ({ x: (p.x + 0.5) * TILE, y: (p.y + 0.4) * TILE, radius: 26, tint: '255,214,130', intensity: 0.7, glow: 0.1 })),
       ...this.fireflies.map((fly) => ({ ...this.flyPosition(fly), radius: 20, tint: '255,226,140', intensity: this.flicker(fly) * 0.6 })),

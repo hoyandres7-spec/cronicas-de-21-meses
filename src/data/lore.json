@@ -49,7 +49,10 @@
     "missingFragments": "Fragmentos por encontrar",
     "missingMamoncillos": "Mamoncillos por encontrar",
     "travel": "Viajar aquí",
-    "sealed": "El portal sigue sellado. Falta algo en esta zona."
+    "sealed": "El portal sigue sellado. Falta algo en esta zona.",
+    "revealed": "La linterna reveló algo",
+    "cluesMissing": "Al tablero le faltan pistas: {found} de {total}. Busca con la linterna.",
+    "chooseClue": "Elige una pista y luego lo que significa."
   },
   "speakers": {
     "vanesa": {
@@ -167,6 +170,182 @@
           "speaker": "vanesa",
           "mood": "pensativa",
           "text": "«Prohibido pisar el césped. Prohibido también dejar de mirarlo.» Este campus tiene opiniones."
+        }
+      }
+    },
+    "pista-albert": {
+      "start": "n0",
+      "variants": [
+        {
+          "key": "pista/albert",
+          "value": "vista",
+          "start": "n1"
+        }
+      ],
+      "nodes": {
+        "n0": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "Una hoja de apuntes. Solo dice: «El pequeño Albert».",
+          "next": "n1"
+        },
+        "n1": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "El experimento del miedo aprendido. ¿Quién manda un mensaje así, sin contexto?",
+          "next": "n2"
+        },
+        "n2": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Alguien que no sabía cómo empezar una conversación.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "pista/albert",
+              "value": "vista"
+            },
+            {
+              "type": "fragment",
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    "pista-red": {
+      "start": "n0",
+      "variants": [
+        {
+          "key": "pista/red",
+          "value": "vista",
+          "start": "n1"
+        }
+      ],
+      "nodes": {
+        "n0": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "Huellas. Van directas a una pantalla con la página de la universidad en la red social.",
+          "next": "n1"
+        },
+        "n1": {
+          "speaker": "vanesa",
+          "mood": "bromista",
+          "text": "Y ahí estoy yo, en una foto. «¿Me estás espiando o qué?»",
+          "next": "n2"
+        },
+        "n2": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "«Eso salió en la página», dice la respuesta. Una coartada impecable.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "pista/red",
+              "value": "vista"
+            },
+            {
+              "type": "fragment",
+              "id": 2
+            }
+          ]
+        }
+      }
+    },
+    "pista-cancion": {
+      "start": "n0",
+      "variants": [
+        {
+          "key": "pista/cancion",
+          "value": "vista",
+          "start": "n1"
+        }
+      ],
+      "nodes": {
+        "n0": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "Un papel con el nombre de una canción tachado. Al lado: «escúchala entera».",
+          "next": "n1"
+        },
+        "n1": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "No era una recomendación. Era una dedicatoria con disfraz.",
+          "next": "n2"
+        },
+        "n2": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Y yo la escuché entera.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "pista/cancion",
+              "value": "vista"
+            },
+            {
+              "type": "fragment",
+              "id": 3
+            }
+          ]
+        }
+      }
+    },
+    "pista-velas": {
+      "start": "n0",
+      "variants": [
+        {
+          "key": "pista/velas",
+          "value": "vista",
+          "start": "n1"
+        }
+      ],
+      "nodes": {
+        "n0": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "Gotas de cera en el suelo, en dos caminos que se acercan.",
+          "next": "n1"
+        },
+        "n1": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "Siete de diciembre. Una vela encendida por mí. Otra, por esa persona.",
+          "next": "n2"
+        },
+        "n2": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "Demasiadas coincidencias para ser coincidencia. Tengo que ordenar todo esto.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "pista/velas",
+              "value": "vista"
+            }
+          ]
+        }
+      }
+    },
+    "cartel-aulas": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "bromista",
+          "text": "«Laboratorio de Conducta. No alimente a las hipótesis.» Alguien olvidó apagar la luz."
+        }
+      }
+    },
+    "cartel-red": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Aviso: esta red universitaria publica fotos. Cualquier parecido con espiar es casualidad.»"
         }
       }
     }
@@ -443,6 +622,48 @@
           "type": "decide",
           "key": "puerta/jardin",
           "value": "abierta"
+        }
+      ]
+    },
+    "algoritmo": {
+      "type": "deduction",
+      "title": "El Algoritmo de las Pistas",
+      "prompt": "La acusación: «fue casualidad, o fue espionaje». La defensa eres tú. Une cada pista con lo que demuestra.",
+      "hint": "Alguna conexión no se sostiene. Piensa en qué quería lograr cada gesto.",
+      "success": "Ni casualidad ni espionaje. Era el inicio de la historia. El puente se ilumina.",
+      "needs": [
+        "pista/albert",
+        "pista/red",
+        "pista/cancion",
+        "pista/velas"
+      ],
+      "pairs": [
+        {
+          "clue": "«El pequeño Albert»",
+          "meaning": "Buscaba cualquier excusa para escribir."
+        },
+        {
+          "clue": "La foto de la universidad",
+          "meaning": "No espiaba. Pero sí estaba mirando."
+        },
+        {
+          "clue": "La canción en la nota",
+          "meaning": "Decía con música lo que aún no decía de frente."
+        },
+        {
+          "clue": "Dos velas encendidas",
+          "meaning": "Ya no era una sola persona pensando en la otra."
+        }
+      ],
+      "effects": [
+        {
+          "type": "fragment",
+          "id": 4
+        },
+        {
+          "type": "decide",
+          "key": "puente/fruteria",
+          "value": "abierto"
         }
       ]
     }

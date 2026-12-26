@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { lore } from '../data/lore'
 import { useGameStore } from '../store/gameStore'
-import { move, press, sameOrder, shuffled, solveSwitches } from './logic'
+import { connect, move, press, sameOrder, shuffled, solveSwitches } from './logic'
 
 const s = () => useGameStore.getState()
 
@@ -43,6 +43,26 @@ describe('acertijos', () => {
     expect(s().state).toBe('EXPLORING')
     expect(s().progress.decisions[`acertijo/${id}`]).toBe('resuelto')
     expect(s().startPuzzle(id)).toBe(false)
+  })
+
+  it('el tablero exige las cuatro pistas y abre el puente', () => {
+    expect(s().startPuzzle('algoritmo')).toBe(false)
+    for (const id of ['pista-albert', 'pista-red', 'pista-cancion', 'pista-velas']) {
+      s().startDialogue(id)
+      for (let i = 0; i < 9 && s().dialogue; i++) s().advanceDialogue()
+    }
+    expect(s().progress.fragments).toEqual([1, 2, 3])
+    expect(s().travel('fruteria', 'puente/fruteria')).toBe(false)
+    expect(s().startPuzzle('algoritmo')).toBe(true)
+    s().solvePuzzle()
+    expect(s().progress.fragments).toEqual([1, 2, 3, 4])
+    expect(s().travel('fruteria', 'puente/fruteria')).toBe(true)
+  })
+
+  it('cada pista tiene una sola conexión', () => {
+    const links = connect(connect({}, 'a', '1'), 'b', '1')
+    expect(links).toEqual({ b: '1' })
+    expect(connect(links, 'b', '2')).toEqual({ b: '2' })
   })
 
   it('salir sin resolver no premia', () => {

@@ -2,7 +2,7 @@ import type { Size, Vec2 } from '../types/game'
 import type { Palette } from '../biomes/themes'
 import { ellipse, makeCanvas } from './canvas'
 import { hash } from './random'
-import { type GroundTile, type MapObject, TILE, type TileMap } from './TileMap'
+import { type GroundTile, type MapObject, type PropKind, TILE, type TileMap } from './TileMap'
 
 const CHUNK = 16
 
@@ -40,6 +40,7 @@ export class TileRenderer {
     const items: Drawable[] = [...actors]
     for (const object of this.visible(view, size)) {
       if (object.kind === 'arch') continue
+      if (object.hidden) continue
       items.push({ feet: (object.y + 1) * TILE, draw: (c) => drawProp(c, object, this.palette) })
     }
     items.sort((a, b) => a.feet - b.feet)
@@ -145,12 +146,14 @@ export class TileRenderer {
   }
 }
 
+const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints'])
+
 function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Palette): void {
   const x = object.x * TILE
   const y = object.y * TILE
   const cx = x + TILE / 2
   const feet = y + TILE
-  if (object.kind !== 'wall' && object.kind !== 'gate') ellipse(ctx, 'rgba(6,10,24,.42)', cx, feet - 4, object.kind === 'tree' ? 18 : 12, 5)
+  if (!FLAT.has(object.kind)) ellipse(ctx, 'rgba(6,10,24,.42)', cx, feet - 4, object.kind === 'tree' ? 18 : 12, 5)
 
   switch (object.kind) {
     case 'tree': {
@@ -233,6 +236,50 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       ctx.fillRect(cx - 3, feet - 52, 6, 5)
       break
     }
+    case 'classroom': {
+      ctx.fillStyle = '#4a4560'
+      ctx.fillRect(x, feet - 66, TILE, 66)
+      ctx.fillStyle = '#2b2a40'
+      ctx.fillRect(x, feet - 72, TILE, 9)
+      ctx.fillStyle = '#5e5876'
+      ctx.fillRect(x, feet - 8, TILE, 5)
+      const lit = hash(object.x, 77) > 0.3
+      ctx.fillStyle = lit ? '#ffd27d' : '#232642'
+      ctx.fillRect(x + 6, feet - 54, 20, 28)
+      ctx.fillStyle = lit ? '#fff0c2' : '#2d3154'
+      ctx.fillRect(x + 6, feet - 54, 20, 8)
+      ctx.fillStyle = '#35314a'
+      ctx.fillRect(x + 15, feet - 54, 2, 28)
+      ctx.fillRect(x + 6, feet - 41, 20, 2)
+      break
+    }
+    case 'footprints':
+      ctx.fillStyle = '#c4b6e8'
+      for (let i = 0; i < 4; i++) {
+        const side = i % 2 ? 5 : -5
+        ctx.fillRect(cx + side - 2, feet - 4 - i * 8, 4, 4)
+        ctx.fillRect(cx + side - 1, feet + 1 - i * 8, 2, 2)
+      }
+      break
+    case 'board':
+      ctx.fillStyle = '#594250'
+      ctx.fillRect(x - 6, feet - 14, 4, 12)
+      ctx.fillRect(x + 34, feet - 14, 4, 12)
+      ctx.fillStyle = '#93675b'
+      ctx.fillRect(x - 10, feet - 48, 52, 36)
+      ctx.fillStyle = '#2a4a46'
+      ctx.fillRect(x - 7, feet - 45, 46, 30)
+      ctx.strokeStyle = '#e59a8b'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(x, feet - 38)
+      ctx.lineTo(x + 30, feet - 24)
+      ctx.lineTo(x + 6, feet - 21)
+      ctx.lineTo(x + 32, feet - 39)
+      ctx.stroke()
+      ctx.fillStyle = '#e8d2ac'
+      for (const [px, py] of [[-4, 42], [26, 42], [0, 25], [27, 28]] as const) ctx.fillRect(x + px, feet - py, 8, 7)
+      break
     case 'gate':
       ctx.fillStyle = '#1a1f35'
       for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 8, y - 14, 3, TILE + 10)

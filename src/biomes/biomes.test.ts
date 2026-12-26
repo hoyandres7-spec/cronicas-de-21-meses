@@ -83,8 +83,9 @@ describe('viajes', () => {
   it('cuenta lo encontrado en cada zona', () => {
     s().collectFragment(2)
     s().collectFragment(5)
+    const planted = buildBiome('campus').pickups.filter((p) => p.loot.type === 'mamoncillo').length
     s().collect('campus/m0', { type: 'mamoncillo' })
-    expect(biomeTally('campus', s().progress)).toMatchObject({ fragments: { found: 1, total: 4 }, mamoncillos: { found: 1, total: 5 } })
+    expect(biomeTally('campus', s().progress)).toMatchObject({ fragments: { found: 1, total: 4 }, mamoncillos: { found: 1, total: planted } })
     expect(biomeTally('fruteria', s().progress).fragments.found).toBe(1)
   })
 })

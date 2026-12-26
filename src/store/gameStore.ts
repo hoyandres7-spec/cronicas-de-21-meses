@@ -202,9 +202,16 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     endTransit: () => set({ transit: null }),
     startPuzzle: (id) => {
-      if (!(id in lore.puzzles)) return false
+      const puzzle = lore.puzzles[id]
+      if (!puzzle) return false
       if (`acertijo/${id}` in get().progress.decisions) {
         get().notify(lore.ui.alreadySolved)
+        return false
+      }
+      const needs = puzzle.needs ?? []
+      const found = needs.filter((key) => key in get().progress.decisions).length
+      if (found < needs.length) {
+        get().notify(fill(lore.ui.cluesMissing, { found, total: needs.length }))
         return false
       }
       if (!get().transition('PUZZLE')) return false

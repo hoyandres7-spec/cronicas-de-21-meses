@@ -83,6 +83,9 @@ export class MapBuilder {
   /** Vegetación determinista sobre el césped libre. */
   scatter(treeChance: number, keep: (x: number, y: number) => boolean = () => false): this {
     const busy = new Set([...this.objects, ...this.pickups].map((o) => this.at(o.x, o.y)))
+    const useful = this.objects.filter((o) => o.action)
+    // Las copas son más anchas que un tile: no deben tapar lo interactivo.
+    const crowded = (x: number, y: number) => useful.some((o) => Math.abs(o.x - x) <= 1 && y >= o.y - 1 && y <= o.y + 2)
     for (let y = 1; y < this.rows - 1; y++) {
       for (let x = 1; x < this.cols - 1; x++) {
         const i = this.at(x, y)
@@ -90,7 +93,7 @@ export class MapBuilder {
         const n = hash(x, y)
         if (this.ground[i] !== 'grass') {
           if (n > 0.86) this.decoration[i] = 'crack'
-        } else if (x % 3 === 1 && y % 3 === 1 && n < treeChance) this.place('tree', x, y)
+        } else if (x % 3 === 1 && y % 3 === 1 && n < treeChance && !crowded(x, y)) this.place('tree', x, y)
         else if (n > 0.78) this.decoration[i] = 'flowers'
         else if (n > 0.45) this.decoration[i] = 'tuft'
       }
