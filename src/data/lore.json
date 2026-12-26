@@ -106,7 +106,10 @@
     "storyHint": "Más energía y calma, ataques más lentos y ritmo más amable. Se aplica desde el siguiente reto.",
     "volume": "Volumen",
     "mute": "Silenciar",
-    "unmute": "Activar sonido"
+    "unmute": "Activar sonido",
+    "skip": "Saltar",
+    "pageNext": "Página siguiente",
+    "pageBack": "Página anterior"
   },
   "speakers": {
     "vanesa": {
@@ -1782,5 +1785,27 @@
       ],
       "lose": "La estática cubre todo. Pero la canción sigue ahí, y siempre puede volver a empezar."
     }
+  },
+  "letter": {
+    "title": "Para Vanesa",
+    "open": "Abrir la carta",
+    "close": "Cerrar la carta",
+    "cover": "Veintiún meses, veintiuna luces. Esta carta se abrió porque las encontraste todas.",
+    "index": "El camino hasta aquí",
+    "FINAL_SECRET_MESSAGE": [
+      "Esta página espera las palabras de Miguel."
+    ]
+  },
+  "credits": {
+    "made": "Hecho por Miguel, para Vanesa",
+    "bosses": "Jefes convencidos",
+    "on": "Activado",
+    "back": "Volver al jardín",
+    "read": "Leer la carta otra vez",
+    "lines": [
+      "Historia: 26 de marzo de 2025 a 26 de diciembre de 2026",
+      "Música, dibujos y efectos generados por el propio juego",
+      "Ningún mamoncillo fue confiscado durante esta aventura"
+    ]
   }
 }

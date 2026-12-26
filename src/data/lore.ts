@@ -44,6 +44,9 @@ export const loreSchema = z.strictObject({
     saveFailed: text,
     continueHint: text,
     use: text,
+    skip: text,
+    pageNext: text,
+    pageBack: text,
     volume: text,
     mute: text,
     unmute: text,
@@ -126,6 +129,16 @@ export const loreSchema = z.strictObject({
   bosses: z.record(z.enum(BOSS_IDS), bossSchema),
   combat: z.strictObject({ armor: text, broken: text, counter: text, offer: text, combo: text }),
   combatItems: z.record(z.enum(ITEM_IDS), text),
+  letter: z.strictObject({
+    title: text, open: text, close: text, cover: text, index: text,
+    /**
+     * FINAL_SECRET_MESSAGE: la dedicatoria personal de Miguel.
+     * Se escribe en `lore.json`, en `letter.FINAL_SECRET_MESSAGE`. Cada texto
+     * de la lista es una página; `\\n` separa los párrafos.
+     */
+    FINAL_SECRET_MESSAGE: z.array(text).min(1),
+  }),
+  credits: z.strictObject({ made: text, bosses: text, on: text, back: text, read: text, lines: z.array(text).min(1) }),
   constellation: z.array(text).length(3),
   fragments: fragmentsSchema,
   buffs: z.record(z.enum(BUFF_IDS), text),

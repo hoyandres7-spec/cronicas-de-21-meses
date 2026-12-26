@@ -6,6 +6,7 @@ import { audio } from './audio/AudioManager'
 import { attachCues } from './audio/cues'
 import { CombatScreen } from './ui/CombatScreen'
 import { DialogueBox } from './ui/DialogueBox'
+import { EndingScreen } from './ui/EndingScreen'
 import { GameCanvas } from './ui/GameCanvas'
 import { Hud } from './ui/Hud'
 import { MainMenu } from './ui/MainMenu'
@@ -57,6 +58,7 @@ export default function App() {
       {state === 'EXPLORING' && <Hud />}
       {state !== 'MENU' && <Transit />}
       {state !== 'MENU' && <Notice />}
+      {state === 'ENDING' && <EndingScreen />}
       {state === 'COMBAT' && combat && <CombatScreen key={combat} id={combat} />}
       {state === 'RHYTHM' && rhythm && <RhythmScreen key={rhythm} id={rhythm} />}
       {state === 'PUZZLE' && <PuzzleScreen />}

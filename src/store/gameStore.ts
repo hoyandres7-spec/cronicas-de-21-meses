@@ -16,7 +16,7 @@ const TRANSITIONS: Record<GameState, readonly GameState[]> = {
   PUZZLE: ['MENU', 'EXPLORING', 'DIALOGUE'],
   COMBAT: ['MENU', 'EXPLORING', 'DIALOGUE'],
   RHYTHM: ['MENU', 'EXPLORING', 'DIALOGUE'],
-  ENDING: ['MENU'],
+  ENDING: ['MENU', 'EXPLORING'],
 }
 
 export function canTransition(from: GameState, to: GameState): boolean {
@@ -94,6 +94,8 @@ interface GameStore {
   solvePuzzle: () => void
   /** Toca el árbol del Santuario: avisa qué falta o enciende la última luz. */
   touchHeart: () => void
+  /** Abre la secuencia final; exige las 21 luces. */
+  startEnding: () => boolean
   startRhythm: (id: RhythmId) => boolean
   finishRhythm: (passed: boolean) => void
   startCombat: (id: BossId, needs?: string) => boolean
@@ -272,8 +274,14 @@ export const useGameStore = create<GameStore>()((set, get) => {
     touchHeart: () => {
       const { fragments } = get().progress
       const missing = FRAGMENT_TOTAL - 1 - fragments.filter((id) => id < FRAGMENT_TOTAL).length
-      if (missing > 0) get().notify(fill(lore.ui.lightsMissing, { count: missing }))
+      if (fragments.length === FRAGMENT_TOTAL) get().startEnding()
+      else if (missing > 0) get().notify(fill(lore.ui.lightsMissing, { count: missing }))
       else get().startDialogue('arbol')
+    },
+    startEnding: () => {
+      if (get().progress.fragments.length < FRAGMENT_TOTAL || !get().transition('ENDING')) return false
+      get().decide('final/visto', 'si')
+      return true
     },
     startRhythm: (id) => {
       if (!get().transition('RHYTHM')) return false

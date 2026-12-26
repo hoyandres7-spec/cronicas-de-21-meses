@@ -55,14 +55,25 @@ export class SantuarioRules implements BiomeRules {
   /** Las luces nuevas se encienden una tras otra. */
   private lightPedestals(dt: number): void {
     const owned = useGameStore.getState().progress.fragments.length
-    if (this.lit >= owned) return
+    if (this.lit >= owned) {
+      this.finish(dt)
+      return
+    }
     this.wait -= dt
     if (this.wait > 0) return
-    this.wait = LIGHT_EVERY
+    this.wait = this.lit + 1 < owned ? LIGHT_EVERY : 0
     this.lit++
     this.applyLights()
     const spot = PEDESTALS[this.lit - 1]
     if (spot) this.context.particles.emit('glint', (spot.x + 0.5) * TILE, spot.y * TILE - 8, 12)
+  }
+
+  /** Con las 21 encendidas empieza el final, una sola vez. */
+  private finish(dt: number): void {
+    const { progress, startEnding } = useGameStore.getState()
+    if (this.lit < FRAGMENT_TOTAL || !('santuario/encendido' in progress.decisions) || 'final/visto' in progress.decisions) return
+    this.wait += dt
+    if (this.wait > 1.6) startEnding()
   }
 
   private applyLights(): void {
