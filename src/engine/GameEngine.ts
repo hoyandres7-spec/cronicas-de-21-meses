@@ -1,7 +1,9 @@
+import { buildGarden } from '../biomes/garden'
 import { useGameStore } from '../store/gameStore'
 import { Camera } from './Camera'
 import { FixedStep } from './FixedStep'
-import { NightGardenScene } from './NightGardenScene'
+import { Input } from './Input'
+import { MapScene } from './MapScene'
 import type { Scene } from './Scene'
 import { Viewport } from './Viewport'
 
@@ -11,7 +13,11 @@ export class GameEngine {
   private readonly viewport: Viewport
   private readonly clock = new FixedStep()
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  private scene: Scene = new NightGardenScene()
+  private readonly input = new Input(() => {
+    const { state, paused } = useGameStore.getState()
+    return state === 'EXPLORING' && !paused
+  })
+  private scene: Scene = new MapScene(buildGarden())
   private frame: number | null = null
   private last = 0
 
@@ -32,6 +38,7 @@ export class GameEngine {
 
   start(): void {
     if (this.frame !== null) return
+    this.input.attach()
     document.addEventListener('visibilitychange', this.onVisibility)
     this.resetClock()
     this.frame = requestAnimationFrame(this.tick)
@@ -41,10 +48,14 @@ export class GameEngine {
     if (this.frame === null) return
     cancelAnimationFrame(this.frame)
     this.frame = null
+    this.input.detach()
     document.removeEventListener('visibilitychange', this.onVisibility)
   }
 
-  private readonly onVisibility = () => this.resetClock()
+  private readonly onVisibility = (): void => {
+    this.input.clear()
+    this.resetClock()
+  }
 
   private resetClock(): void {
     this.last = performance.now()
@@ -59,15 +70,17 @@ export class GameEngine {
     this.frame = requestAnimationFrame(this.tick)
     const delta = (now - this.last) / 1000
     this.last = now
-    const { paused, shakeIntensity } = useGameStore.getState()
+    const { state, paused, shakeIntensity } = useGameStore.getState()
     this.camera.shakeScale = this.reducedMotion.matches ? 0 : shakeIntensity
     this.fitView()
+    if (state !== 'EXPLORING' || paused) this.input.clear()
     if (!paused) this.clock.advance(delta, this.step)
     this.render()
   }
 
   private readonly step = (dt: number): void => {
-    this.scene.update(dt, this.camera)
+    this.scene.update(dt, useGameStore.getState().state === 'EXPLORING' ? this.input : null)
+    this.input.endStep()
     this.camera.update(this.scene.focus, dt)
   }
 

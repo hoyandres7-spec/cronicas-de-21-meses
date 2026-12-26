@@ -1,0 +1,244 @@
+import type { Size, Vec2 } from '../types/game'
+import { ellipse, makeCanvas } from './canvas'
+import { hash } from './random'
+import { type GroundTile, type MapObject, TILE, type TileMap } from './TileMap'
+
+const CHUNK = 16
+
+const GROUND: Record<GroundTile, string> = {
+  grass: '#1b3040', path: '#3a4056', plaza: '#434a66', water: '#17405c',
+}
+
+/** Objeto que se ordena por la Y de sus pies. */
+export interface Drawable {
+  feet: number
+  draw: (ctx: CanvasRenderingContext2D) => void
+}
+
+/** Dibuja las capas de un mapa. El suelo se prerenderiza por bloques. */
+export class TileRenderer {
+  private readonly map: TileMap
+  private readonly chunks = new Map<number, HTMLCanvasElement>()
+
+  constructor(map: TileMap) {
+    this.map = map
+  }
+
+  /** Suelo y decoración, solo en los bloques visibles. */
+  drawGround(ctx: CanvasRenderingContext2D, view: Vec2, size: Size): void {
+    const span = CHUNK * TILE
+    const right = Math.min(Math.ceil(this.map.data.cols / CHUNK), Math.ceil((view.x + size.w) / span))
+    const bottom = Math.min(Math.ceil(this.map.data.rows / CHUNK), Math.ceil((view.y + size.h) / span))
+    for (let cy = Math.max(0, Math.floor(view.y / span)); cy < bottom; cy++) {
+      for (let cx = Math.max(0, Math.floor(view.x / span)); cx < right; cx++) {
+        ctx.drawImage(this.chunk(cx, cy), cx * span, cy * span)
+      }
+    }
+  }
+
+  /** Objetos y actores mezclados por profundidad. */
+  drawSorted(ctx: CanvasRenderingContext2D, view: Vec2, size: Size, actors: readonly Drawable[]): void {
+    const items: Drawable[] = [...actors]
+    for (const object of this.visible(view, size)) {
+      if (object.kind === 'arch') continue
+      items.push({ feet: (object.y + 1) * TILE, draw: (c) => drawProp(c, object) })
+    }
+    items.sort((a, b) => a.feet - b.feet)
+    for (const item of items) item.draw(ctx)
+  }
+
+  /** Lo que siempre queda por encima del personaje. */
+  drawUpper(ctx: CanvasRenderingContext2D, view: Vec2, size: Size): void {
+    for (const object of this.visible(view, size)) if (object.kind === 'arch') drawArch(ctx, object)
+  }
+
+  private visible(view: Vec2, size: Size): MapObject[] {
+    // El margen inferior incluye copas altas cuyo pie está fuera de pantalla.
+    return this.map.data.objects.filter(({ x, y }) =>
+      (x + 3) * TILE > view.x && (x - 2) * TILE < view.x + size.w &&
+      (y + 2) * TILE > view.y && (y - 2) * TILE < view.y + size.h)
+  }
+
+  private chunk(cx: number, cy: number): HTMLCanvasElement {
+    const key = cy * 1000 + cx
+    const cached = this.chunks.get(key)
+    if (cached) return cached
+    const [canvas, ctx] = makeCanvas(CHUNK * TILE, CHUNK * TILE)
+    ctx.translate(-cx * CHUNK * TILE, -cy * CHUNK * TILE)
+    for (let row = cy * CHUNK; row < Math.min((cy + 1) * CHUNK, this.map.data.rows); row++) {
+      for (let col = cx * CHUNK; col < Math.min((cx + 1) * CHUNK, this.map.data.cols); col++) this.paintTile(ctx, col, row)
+    }
+    this.chunks.set(key, canvas)
+    return canvas
+  }
+
+  private groundAt(col: number, row: number): GroundTile {
+    const { cols, rows, ground } = this.map.data
+    if (col < 0 || row < 0 || col >= cols || row >= rows) return 'grass'
+    return ground[this.map.index(col, row)] ?? 'grass'
+  }
+
+  private paintTile(ctx: CanvasRenderingContext2D, col: number, row: number): void {
+    const x = col * TILE
+    const y = row * TILE
+    const tile = this.groundAt(col, row)
+    ctx.fillStyle = GROUND[tile]
+    ctx.fillRect(x, y, TILE, TILE)
+    const dot = (i: number) => [
+      x + Math.floor(hash(col * 9 + i, row) * (TILE - 4)), y + Math.floor(hash(col, row * 9 + i) * (TILE - 4)),
+    ] as const
+
+    if (tile === 'grass') {
+      ctx.fillStyle = '#27434e'
+      for (let i = 0; i < 5; i++) ctx.fillRect(...dot(i), 1, 3)
+    } else if (tile === 'path') {
+      for (let i = 0; i < 5; i++) {
+        const [px, py] = dot(i)
+        ctx.fillStyle = i % 2 ? '#484f69' : '#31374b'
+        ctx.fillRect(px, py, 4, 2)
+      }
+    } else if (tile === 'plaza') {
+      ctx.fillStyle = hash(col, row) > 0.5 ? '#485070' : '#3f4661'
+      ctx.fillRect(x + 1, y + 1, 15, 14)
+      ctx.fillRect(x + 17, y + 17, 14, 14)
+      ctx.fillStyle = '#353b54'
+      ctx.fillRect(x, y + 15, TILE, 1)
+      ctx.fillRect(x + 16, y, 1, TILE)
+    } else {
+      ctx.fillStyle = '#2f6a86'
+      for (let i = 0; i < 2; i++) ctx.fillRect(...dot(i), 9, 1)
+    }
+
+    // Orilla irregular donde el césped se encuentra con otro suelo.
+    if (tile !== 'grass') {
+      ctx.fillStyle = tile === 'water' ? '#5d8d8f' : '#223a47'
+      for (let i = 0; i < TILE; i += 4) {
+        const depth = 2 + Math.floor(hash(x + i, y) * 4)
+        if (this.groundAt(col, row - 1) === 'grass') ctx.fillRect(x + i, y, 4, depth)
+        if (this.groundAt(col, row + 1) === 'grass') ctx.fillRect(x + i, y + TILE - depth, 4, depth)
+        if (this.groundAt(col - 1, row) === 'grass') ctx.fillRect(x, y + i, depth, 4)
+        if (this.groundAt(col + 1, row) === 'grass') ctx.fillRect(x + TILE - depth, y + i, depth, 4)
+      }
+    }
+
+    const decoration = this.map.data.decoration[this.map.index(col, row)]
+    if (decoration === 'flowers') {
+      for (let i = 0; i < 4; i++) {
+        const [px, py] = dot(i + 20)
+        ctx.fillStyle = '#35605a'
+        ctx.fillRect(px, py + 2, 1, 4)
+        ctx.fillStyle = hash(col + i, row) > 0.5 ? '#e59a8b' : '#b7c2ec'
+        ctx.fillRect(px - 1, py, 3, 2)
+      }
+    } else if (decoration === 'tuft') {
+      const [px, py] = dot(30)
+      ctx.fillStyle = '#35605a'
+      ctx.fillRect(px, py, 1, 5)
+      ctx.fillRect(px + 2, py - 2, 1, 7)
+      ctx.fillRect(px + 4, py + 1, 1, 4)
+    } else if (decoration === 'crack') {
+      const [px, py] = dot(40)
+      ctx.fillStyle = '#2b3147'
+      ctx.fillRect(px, py, 5, 1)
+      ctx.fillRect(px + 4, py + 1, 1, 4)
+    }
+  }
+}
+
+function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
+  const x = object.x * TILE
+  const y = object.y * TILE
+  const cx = x + TILE / 2
+  const feet = y + TILE
+  if (object.kind !== 'wall') ellipse(ctx, 'rgba(6,10,24,.42)', cx, feet - 4, object.kind === 'tree' ? 18 : 12, 5)
+
+  switch (object.kind) {
+    case 'tree': {
+      const n = hash(object.x, object.y)
+      const top = feet - 36 - Math.floor(n * 8)
+      ctx.fillStyle = '#3b3043'
+      ctx.fillRect(cx - 4, feet - 26, 8, 22)
+      ctx.fillStyle = '#51405a'
+      ctx.fillRect(cx - 4, feet - 26, 3, 20)
+      ellipse(ctx, '#15333b', cx, top + 6, 21, 18)
+      ellipse(ctx, '#1f4a4a', cx - 6, top, 15, 13)
+      ellipse(ctx, '#2d6058', cx + 5, top - 6, 11, 9)
+      ctx.fillStyle = '#4b8070'
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(Math.round(cx - 12 + hash(object.x + i, object.y) * 24), Math.round(top - 10 + hash(object.x, object.y + i) * 20), 3, 1)
+      }
+      break
+    }
+    case 'lamp':
+      ctx.fillStyle = '#1a1f35'
+      ctx.fillRect(cx - 5, feet - 8, 10, 4)
+      ctx.fillRect(cx - 2, feet - 44, 4, 38)
+      ctx.fillRect(cx - 7, feet - 58, 14, 3)
+      ctx.fillStyle = '#ffd98f'
+      ctx.fillRect(cx - 5, feet - 55, 10, 11)
+      ctx.fillStyle = '#fff5d6'
+      ctx.fillRect(cx - 2, feet - 52, 4, 6)
+      break
+    case 'bench':
+      ctx.fillStyle = '#2b2435'
+      ctx.fillRect(x + 4, feet - 10, 3, 7)
+      ctx.fillRect(x + 25, feet - 10, 3, 7)
+      ctx.fillStyle = '#7b5550'
+      ctx.fillRect(x + 1, feet - 23, 30, 5)
+      ctx.fillStyle = '#93675b'
+      ctx.fillRect(x + 1, feet - 14, 30, 6)
+      break
+    case 'sign':
+      ctx.fillStyle = '#594250'
+      ctx.fillRect(cx - 2, feet - 18, 4, 15)
+      ctx.fillStyle = '#93675b'
+      ctx.fillRect(x + 3, feet - 32, 26, 16)
+      ctx.fillStyle = '#e8d2ac'
+      ctx.fillRect(x + 7, feet - 28, 18, 2)
+      ctx.fillRect(x + 7, feet - 23, 12, 2)
+      break
+    case 'wall':
+      ctx.fillStyle = '#2b3149'
+      ctx.fillRect(x, y - 10, TILE, TILE + 10)
+      ctx.fillStyle = '#58617f'
+      ctx.fillRect(x, y - 16, TILE, 8)
+      ctx.fillStyle = '#39415d'
+      for (let row = 0; row < 4; row++) {
+        const offset = row % 2 ? 8 : 0
+        ctx.fillRect(x + offset, y - 6 + row * 10, 14, 8)
+        if (!offset) ctx.fillRect(x + 16, y - 6 + row * 10, 14, 8)
+      }
+      break
+    case 'arch':
+      break
+  }
+}
+
+/** Dintel del arco: cubre al personaje cuando pasa por debajo. */
+function drawArch(ctx: CanvasRenderingContext2D, object: MapObject): void {
+  const left = (object.x - 1) * TILE
+  const top = object.y * TILE - 42
+  ctx.fillStyle = '#39415d'
+  ctx.beginPath()
+  ctx.moveTo(left - 6, top + 44)
+  ctx.lineTo(left - 6, top + 8)
+  ctx.quadraticCurveTo(left + 48, top - 18, left + 102, top + 8)
+  ctx.lineTo(left + 102, top + 44)
+  ctx.lineTo(left + 94, top + 44)
+  ctx.quadraticCurveTo(left + 48, top + 8, left + 2, top + 44)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = '#69739a'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(left - 6, top + 8)
+  ctx.quadraticCurveTo(left + 48, top - 18, left + 102, top + 8)
+  ctx.stroke()
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8
+    const y = top + 8 - 26 * 2 * t * (1 - t)
+    ellipse(ctx, i % 2 ? '#2d6058' : '#1f4a4a', left - 4 + t * 104, y + 2, 6, 5)
+    ctx.fillStyle = '#e59a8b'
+    if (i % 3 === 0) ctx.fillRect(Math.round(left - 4 + t * 104), Math.round(y), 2, 2)
+  }
+}
