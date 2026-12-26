@@ -1,8 +1,10 @@
 import { hash } from '../engine/random'
-import type { DecorationTile, GroundTile, MapObject, Pickup, PropKind, TileMapData } from '../engine/TileMap'
+import type { Bridge, DecorationTile, GroundTile, MapObject, Pickup, PropKind, TileMapData } from '../engine/TileMap'
 import type { Loot } from '../store/gameStore'
 import type { BiomeId } from '../store/save'
 import type { Vec2 } from '../types/game'
+
+const SOLID: ReadonlySet<GroundTile> = new Set(['water', 'void'])
 
 /** Construye un mapa por capas en coordenadas de tile. */
 export class MapBuilder {
@@ -13,13 +15,14 @@ export class MapBuilder {
   private readonly collision: Uint8Array
   private readonly objects: MapObject[] = []
   private readonly pickups: Pickup[] = []
+  private readonly bridges: Bridge[] = []
 
   constructor(cols: number, rows: number, base: GroundTile = 'grass') {
     this.cols = cols
     this.rows = rows
     this.ground = Array.from({ length: cols * rows }, () => base)
     this.decoration = Array.from({ length: cols * rows }, () => 'none')
-    this.collision = new Uint8Array(cols * rows)
+    this.collision = new Uint8Array(cols * rows).fill(SOLID.has(base) ? 1 : 0)
   }
 
   private at(x: number, y: number): number {
@@ -43,8 +46,8 @@ export class MapBuilder {
   /** El agua es sólida; cualquier otro suelo que la cubra vuelve a ser transitable. */
   private setGround(x: number, y: number, tile: GroundTile): void {
     const i = this.at(x, y)
-    if (tile === 'water') this.collision[i] = 1
-    else if (this.ground[i] === 'water') this.collision[i] = 0
+    if (SOLID.has(tile)) this.collision[i] = 1
+    else if (SOLID.has(this.ground[i] ?? 'grass')) this.collision[i] = 0
     this.ground[i] = tile
   }
 
@@ -61,6 +64,11 @@ export class MapBuilder {
 
   row(kind: PropKind, y: number, from: number, to: number, extra: Partial<MapObject> = {}): this {
     for (let x = from; x <= to; x++) this.place(kind, x, y, true, extra)
+    return this
+  }
+
+  bridge(x: number, y: number, w: number, h: number, when: string): this {
+    this.bridges.push({ x, y, w, h, when })
     return this
   }
 
@@ -102,7 +110,7 @@ export class MapBuilder {
   }
 
   build(id: BiomeId, spawn: Vec2): TileMapData {
-    const { cols, rows, ground, decoration, collision, objects, pickups } = this
-    return { id, cols, rows, spawn, ground, decoration, collision, objects, pickups }
+    const { cols, rows, ground, decoration, collision, objects, pickups, bridges } = this
+    return { id, cols, rows, spawn, ground, decoration, collision, objects, pickups, bridges }
   }
 }

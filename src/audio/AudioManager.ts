@@ -30,6 +30,21 @@ class AudioManager {
     }
   }
 
+  /** Tone.js ya desbloqueado, o null si aún no hay sonido. */
+  get engine(): Tone | null {
+    return this.tone
+  }
+
+  /** Destino de la música; null usa la salida general. */
+  get musicOut(): ToneModule.ToneAudioNode | null {
+    return null
+  }
+
+  /** Nota breve de las melodías del cine. */
+  note(pitch: number): void {
+    this.voice?.triggerAttackRelease(pitch, 0.18, undefined, 1)
+  }
+
   /** Sonido breve por letra. `pitch` distingue a cada personaje. */
   letter(pitch: number, code: number): void {
     if (!this.tone || !this.voice) return

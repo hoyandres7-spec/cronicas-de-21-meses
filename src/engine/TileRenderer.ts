@@ -112,13 +112,30 @@ export class TileRenderer {
         ctx.fillStyle = palette.ripple
         ctx.fillRect(px, py + 1, 5, 1)
       }
+    } else if (tile === 'void') {
+      if (hash(col, row) > 0.45) {
+        ctx.fillStyle = hash(row, col) > 0.6 ? '#f4e3b8' : '#8d98cf'
+        ctx.fillRect(...dot(1), 1, 1)
+        if (hash(col, row) > 0.93) ctx.fillRect(...dot(2), 2, 2)
+      }
+      // Tierra que cuelga bajo cada isla flotante.
+      const above = this.groundAt(col, row - 1)
+      if (row > 0 && above !== 'void') {
+        for (let i = 0; i < TILE; i += 4) {
+          const depth = 8 + Math.floor(hash(x + i, y) * 14)
+          ctx.fillStyle = palette.seam
+          ctx.fillRect(x + i, y, 4, depth)
+          ctx.fillStyle = palette.edge
+          ctx.fillRect(x + i, y, 4, 5)
+        }
+      }
     } else {
       ctx.fillStyle = palette.ripple
       for (let i = 0; i < 2; i++) ctx.fillRect(...dot(i), 9, 1)
     }
 
     // Orilla irregular donde el césped se encuentra con otro suelo.
-    if (tile !== 'grass') {
+    if (tile !== 'grass' && tile !== 'void') {
       ctx.fillStyle = tile === 'water' ? palette.shore : palette.edge
       for (let i = 0; i < TILE; i += 4) {
         const depth = 2 + Math.floor(hash(x + i, y) * 4)
@@ -299,6 +316,52 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       ctx.fillStyle = '#5a9cc6'
       ctx.fillRect(x + 12, feet - 22, 2, 14)
       ctx.fillRect(x + 14, feet - 14, 6, 2)
+      break
+    case 'screen':
+      ctx.fillStyle = '#2b1a33'
+      ctx.fillRect(x - 26, feet - 70, 84, 60)
+      ctx.fillRect(x - 18, feet - 12, 5, 10)
+      ctx.fillRect(x + 45, feet - 12, 5, 10)
+      ctx.fillStyle = '#e9e2f4'
+      ctx.fillRect(x - 22, feet - 66, 76, 52)
+      ctx.fillStyle = '#b8abd0'
+      for (let i = 0; i < 26; i++) ctx.fillRect(x - 21 + hash(i, object.x) * 70, feet - 65 + Math.floor(hash(object.x, i) * 49), 5, 2)
+      ellipse(ctx, '#f4c66a', x + 34, feet - 48, 9)
+      ellipse(ctx, '#e9e2f4', x + 38, feet - 51, 8)
+      break
+    case 'projector':
+      ctx.fillStyle = '#4c4560'
+      ctx.fillRect(x + 6, feet - 14, 4, 12)
+      ctx.fillRect(x + 22, feet - 14, 4, 12)
+      ctx.fillStyle = '#857a9c'
+      ctx.fillRect(x + 3, feet - 30, 26, 17)
+      ellipse(ctx, '#5c5474', x + 9, feet - 35, 8)
+      ellipse(ctx, '#5c5474', x + 23, feet - 35, 8)
+      ellipse(ctx, '#c9bfdc', x + 9, feet - 35, 3)
+      ellipse(ctx, '#c9bfdc', x + 23, feet - 35, 3)
+      ellipse(ctx, '#fff0c2', cx, feet - 22, 4)
+      break
+    case 'seat':
+      ctx.fillStyle = '#7a2a3d'
+      ctx.fillRect(x + 4, feet - 30, 24, 22)
+      ctx.fillStyle = '#a53d4f'
+      ctx.fillRect(x + 6, feet - 28, 20, 14)
+      ctx.fillStyle = '#d9a35f'
+      ctx.fillRect(x + 1, feet - 16, 5, 14)
+      ctx.fillRect(x + 26, feet - 16, 5, 14)
+      break
+    case 'organ':
+      ctx.fillStyle = '#4b2c33'
+      ctx.fillRect(x - 24, feet - 26, 80, 24)
+      ctx.fillStyle = '#d9a35f'
+      for (let i = 0; i < 9; i++) {
+        const height = 34 + (4 - Math.abs(i - 4)) * 8
+        ctx.fillRect(x - 22 + i * 9, feet - 24 - height, 6, height)
+      }
+      ctx.fillStyle = '#f3f0ff'
+      ctx.fillRect(x - 18, feet - 20, 68, 7)
+      ctx.fillStyle = '#2b1a33'
+      for (let i = 0; i < 11; i++) ctx.fillRect(x - 14 + i * 6, feet - 20, 2, 4)
       break
     case 'fence-side':
       ctx.fillStyle = '#b57f52'

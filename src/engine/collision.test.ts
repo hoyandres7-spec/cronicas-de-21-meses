@@ -11,7 +11,7 @@ function fromRows(rows: string[]): TileMap {
     ground: Array.from(cells, () => 'grass' as const),
     decoration: Array.from(cells, () => 'none' as const),
     collision: Uint8Array.from(cells, (c) => (c === '#' ? 1 : 0)),
-    objects: [], pickups: [],
+    objects: [], pickups: [], bridges: [],
   })
 }
 

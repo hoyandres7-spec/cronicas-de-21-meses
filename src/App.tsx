@@ -11,6 +11,7 @@ import { Notice } from './ui/Notice'
 import { PauseMenu } from './ui/PauseMenu'
 import { PuzzleScreen } from './ui/PuzzleScreen'
 import { QuickPanel } from './ui/QuickPanel'
+import { RhythmScreen } from './ui/RhythmScreen'
 import { TouchControls } from './ui/TouchControls'
 import { Transit } from './ui/Transit'
 
@@ -30,6 +31,7 @@ export default function App() {
   const state = useGameStore((s) => s.state)
   const paused = useGameStore((s) => s.paused)
   const panel = useGameStore((s) => s.panel)
+  const rhythm = useGameStore((s) => s.rhythm)
   const active = useGameStore(worldActive)
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function App() {
       {state === 'EXPLORING' && <Hud />}
       {state !== 'MENU' && <Transit />}
       {state !== 'MENU' && <Notice />}
+      {state === 'RHYTHM' && rhythm && <RhythmScreen key={rhythm} id={rhythm} />}
       {state === 'PUZZLE' && <PuzzleScreen />}
       {state === 'DIALOGUE' && <DialogueBox />}
       {active && (

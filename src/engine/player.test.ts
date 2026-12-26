@@ -10,7 +10,7 @@ const field = new TileMap({
   id: 'campus', cols: SIDE, rows: SIDE, spawn: { x: 30, y: 30 },
   ground: Array.from({ length: cells }, () => 'grass' as const),
   decoration: Array.from({ length: cells }, () => 'none' as const),
-  collision: new Uint8Array(cells), objects: [], pickups: [],
+  collision: new Uint8Array(cells), objects: [], pickups: [], bridges: [],
 })
 
 const intent = (x = 0, y = 0, extra: Partial<PlayerIntent> = {}): PlayerIntent => {

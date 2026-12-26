@@ -14,7 +14,7 @@ import { hash } from './random'
 import { Reveal } from './Reveal'
 import type { Scene } from './Scene'
 import { drawPickup } from './pickupSprites'
-import { type MapObject, type Pickup, TILE, TileMap, type TileMapData } from './TileMap'
+import { type Bridge, type MapObject, type Pickup, TILE, TileMap, type TileMapData } from './TileMap'
 import { TileRenderer } from './TileRenderer'
 import { drawShadow, drawVanesa } from './vanesaSprite'
 
@@ -49,6 +49,7 @@ export class MapScene implements Scene {
   /** Temblor pedido por la zona; el motor lo pasa a la cámara. */
   pendingShake: { strength: number; seconds: number } | null = null
   private readonly reveal = new Reveal()
+  private readonly bridges = new Map<Bridge, number>()
   private seenDecisions: Readonly<Record<string, string>> | null = null
 
   constructor(data: TileMapData, start: Vec2 | null = null, from: BiomeId | null = null) {
@@ -72,6 +73,7 @@ export class MapScene implements Scene {
       shake: (strength, seconds) => { this.pendingShake = { strength, seconds } },
     })
     // Las reglas ya fijaron qué suelo es sólido.
+    this.openGates(useGameStore.getState().progress.decisions)
     if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     const { decisions } = useGameStore.getState().progress
@@ -125,6 +127,7 @@ export class MapScene implements Scene {
       const action = this.nearby()?.action
       if (action?.type === 'travel') store.travel(action.to, action.needs)
       else if (action?.type === 'dialogue') store.startDialogue(action.id)
+      else if (action?.type === 'rhythm') store.startRhythm(action.id)
       else if (action) store.startPuzzle(action.id)
     }
     if (player.dashing && !wasDashing) {
@@ -147,6 +150,7 @@ export class MapScene implements Scene {
     const { x, y } = player.feet
     const { theme, renderer } = this
     renderer.drawGround(ctx, view, size)
+    this.drawBridges(ctx)
     this.rules?.drawGround?.(ctx)
     renderer.drawSorted(ctx, view, size, [...(this.rules?.drawables?.() ?? []), {
       feet: y,
@@ -185,14 +189,44 @@ export class MapScene implements Scene {
   /** Retira los obstáculos cuya decisión ya se tomó. */
   private openGates(decisions: Readonly<Record<string, string>>): void {
     if (decisions === this.seenDecisions) return
+    const first = this.seenDecisions === null
     this.seenDecisions = decisions
     const { data } = this.map
+    for (const bridge of data.bridges) {
+      if (!(bridge.when in decisions) || this.bridges.has(bridge)) continue
+      // Los puentes ya ganados aparecen completos al entrar.
+      this.bridges.set(bridge, first ? -99 : this.time)
+      for (let y = bridge.y; y < bridge.y + bridge.h; y++) {
+        for (let x = bridge.x; x < bridge.x + bridge.w; x++) data.collision[this.map.index(x, y)] = 0
+      }
+    }
     const gone = data.objects.filter((o) => o.goneWith !== undefined && o.goneWith in decisions)
     for (const object of gone) {
       data.collision[this.map.index(object.x, object.y)] = 0
       this.particles.emit('glint', (object.x + 0.5) * TILE, (object.y + 0.5) * TILE, 6)
     }
     if (gone.length > 0) data.objects = data.objects.filter((o) => !gone.includes(o))
+  }
+
+  private drawBridges(ctx: CanvasRenderingContext2D): void {
+    for (const [bridge, since] of this.bridges) {
+      for (let i = 0; i < bridge.w * bridge.h; i++) {
+        const col = i % bridge.w
+        const row = Math.floor(i / bridge.w)
+        const age = (this.time - since) * 6 - Math.max(col, row)
+        if (age <= 0) continue
+        const grow = Math.min(1, age)
+        const x = (bridge.x + col) * TILE
+        const y = (bridge.y + row) * TILE + (1 - grow) * 18
+        ctx.globalAlpha = grow
+        ctx.fillStyle = '#b98a4e'
+        ctx.fillRect(x, y, TILE, TILE)
+        ctx.fillStyle = '#f0cf8c'
+        if (bridge.w >= bridge.h) for (let p = 0; p < 4; p++) ctx.fillRect(x + p * 8 + 1, y + 1, 6, TILE - 2)
+        else for (let p = 0; p < 4; p++) ctx.fillRect(x + 1, y + p * 8 + 1, TILE - 2, 6)
+      }
+    }
+    ctx.globalAlpha = 1
   }
 
   private hurt(amount: number, from: Vec2): void {
@@ -273,7 +307,7 @@ export class MapScene implements Scene {
   }
 
   private drawHint(ctx: CanvasRenderingContext2D, target: MapObject): void {
-    const tall = target.kind === 'portal' ? 68 : target.kind === 'machine' || target.kind === 'board' ? 58 : 46
+    const tall = target.kind === 'screen' || target.kind === 'organ' ? 82 : target.kind === 'portal' ? 68 : target.kind === 'machine' || target.kind === 'board' ? 58 : 46
     const x = Math.round((target.x + 0.5) * TILE)
     const y = Math.round((target.y + 1) * TILE - tall + Math.sin(this.time * 4) * 2)
     ctx.fillStyle = '#f3f0ff'
@@ -293,6 +327,7 @@ export class MapScene implements Scene {
       ...this.lamps.map((lamp, i) => ({
         ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
       })),
+      ...(this.rules?.lights?.() ?? []),
       ...this.windows.map((w) => ({ ...w, radius: 62, tint: WARM, intensity: 0.75, glow: 0.2 })),
       ...this.portals.map((p) => ({ ...p, radius: 88 + Math.sin(this.time * 2) * 4, tint: '255,170,120', intensity: 0.9 })),
       ...this.pickups.map((p) => ({ x: (p.x + 0.5) * TILE, y: (p.y + 0.4) * TILE, radius: 26, tint: '255,214,130', intensity: 0.7, glow: 0.1 })),

@@ -57,6 +57,16 @@ export function Portrait({ speaker, mood }: { speaker: string; mood: Mood }) {
           {face('#2a1719')}
           <path d={MOUTH[mood]} fill="none" stroke="#7a2f33" strokeWidth="2.8" strokeLinecap="round" />
         </>
+      ) : speaker === 'proyector' ? (
+        <>
+          <path d="M66 50l30-26v52z" fill="#fff0c2" opacity=".25" />
+          <circle cx="32" cy="24" r="16" fill="#5c5474" /><circle cx="60" cy="24" r="16" fill="#5c5474" />
+          <circle cx="32" cy="24" r="6" fill="#c9bfdc" /><circle cx="60" cy="24" r="6" fill="#c9bfdc" />
+          <rect x="20" y="34" width="56" height="42" rx="6" fill="#857a9c" />
+          <path d="M34 76l-8 20M62 76l8 20" stroke="#5c5474" strokeWidth="6" />
+          {face('#241a33')}
+          <path d={MOUTH[mood]} fill="none" stroke="#241a33" strokeWidth="2.8" strokeLinecap="round" />
+        </>
       ) : (
         <>
           <circle cx="48" cy="52" r="40" fill="#f4c66a" opacity=".16" />

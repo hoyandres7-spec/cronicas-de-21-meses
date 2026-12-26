@@ -1,4 +1,5 @@
 import type { Input } from '../engine/Input'
+import type { Light } from '../engine/Lighting'
 import type { Particles } from '../engine/Particles'
 import type { Player } from '../engine/Player'
 import type { TileMap } from '../engine/TileMap'
@@ -25,6 +26,8 @@ export interface BiomeRules {
   theme?: () => Theme
   /** Tile al que se vuelve al quedarse sin energía. */
   checkpoint?: () => Vec2
+  /** Luces propias de la mecánica. */
+  lights?: () => Light[]
   /** Suelo dinámico, debajo de los objetos. */
   drawGround?: (ctx: CanvasRenderingContext2D) => void
   /** Elementos que se ordenan por profundidad con el resto. */

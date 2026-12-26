@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { fill, lore } from '../data/lore'
 import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
+import type { RhythmId } from '../rhythm/chart'
 import type { GameState } from '../types/game'
 import { type BuffId, buffs, isUseful, ITEM_RULES, type ItemId } from './items'
 import { type BiomeId, FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
@@ -20,6 +21,9 @@ export function canTransition(from: GameState, to: GameState): boolean {
   return TRANSITIONS[from].includes(to)
 }
 
+/** Fragmento que entrega cada canción. */
+const RHYTHM_FRAGMENT: Record<RhythmId, number> = { clic: 15, latido: 20 }
+
 export type Loot = { type: 'mamoncillo' } | { type: 'item'; id: ItemId } | { type: 'fragment'; id: number }
 
 export interface Mission { seconds: number; found: number; total: number }
@@ -33,6 +37,7 @@ interface GameStore {
   dialogue: { id: string; node: string } | null
   puzzle: string | null
   /** Viaje en curso; `arrived` indica que la zona ya cambió. */
+  rhythm: RhythmId | null
   transit: { from: BiomeId; to: BiomeId; arrived: boolean } | null
   showTitle: boolean
   mission: Mission | null
@@ -77,6 +82,8 @@ interface GameStore {
   /** Abre un acertijo pendiente; si ya se resolvió, avisa. */
   startPuzzle: (id: string) => boolean
   solvePuzzle: () => void
+  startRhythm: (id: RhythmId) => boolean
+  finishRhythm: (passed: boolean) => void
   leavePuzzle: () => void
   /** Avanza la conversación; si hay opciones exige un índice válido. */
   advanceDialogue: (choice?: number) => void
@@ -100,6 +107,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     panel: null,
     dialogue: null,
     puzzle: null,
+    rhythm: null,
     transit: null,
     showTitle: false,
     mission: null,
@@ -112,7 +120,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     session: 0,
     transition: (to) => {
       if (!canTransition(get().state, to)) return false
-      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null, transit: null })
+      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null, rhythm: null, transit: null })
       return true
     },
     begin: (progress = newProgress()) => {
@@ -240,6 +248,17 @@ export const useGameStore = create<GameStore>()((set, get) => {
       get().decide(`acertijo/${id}`, 'resuelto')
       get().transition('EXPLORING')
       get().applyEffects(lore.puzzles[id]?.effects)
+    },
+    startRhythm: (id) => {
+      if (!get().transition('RHYTHM')) return false
+      set({ rhythm: id })
+      return true
+    },
+    finishRhythm: (passed) => {
+      const id = get().rhythm
+      if (!id || !get().transition('EXPLORING') || !passed) return
+      get().decide(`ritmo/${id}`, 'superado')
+      get().collectFragment(RHYTHM_FRAGMENT[id])
     },
     leavePuzzle: () => {
       if (get().puzzle) get().transition('EXPLORING')

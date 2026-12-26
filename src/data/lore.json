@@ -60,7 +60,20 @@
     "needWarmth": "La ventisca empuja demasiado. Hace falta algo calientito.",
     "cold": "Frío",
     "hot": "Calor",
-    "changeClimate": "Cambiar clima"
+    "changeClimate": "Cambiar clima",
+    "melodyLost": "La melodía se apagó. Vuelve a la primera nota.",
+    "melodyDone": "La melodía está completa. La pantalla despertó.",
+    "perfect": "Perfecto",
+    "good": "Bien",
+    "miss": "Fallo",
+    "combo": "Combo",
+    "bestCombo": "Mejor combo",
+    "accuracy": "Precisión",
+    "songPassed": "¡Qué función!",
+    "songFailed": "Casi la tienes",
+    "songNeeds": "Se necesita {percent} % de precisión. La orquesta está lista para otra toma.",
+    "again": "Tocar otra vez",
+    "rhythmHelp": "D F J K o flechas, cuando la nota toque la línea"
   },
   "speakers": {
     "vanesa": {
@@ -74,6 +87,10 @@
     "frutera": {
       "name": "Doña Fruta",
       "pitch": 330
+    },
+    "proyector": {
+      "name": "El Proyector",
+      "pitch": 247
     }
   },
   "dialogues": {
@@ -635,6 +652,245 @@
           "text": "Queda el olor a hierbas. Ya llevo las gotas conmigo."
         }
       }
+    },
+    "eco-1": {
+      "start": "static",
+      "variants": [
+        {
+          "key": "cine/puente-1",
+          "value": "si",
+          "start": "done"
+        },
+        {
+          "key": "melodia/1",
+          "value": "si",
+          "start": "scene"
+        }
+      ],
+      "nodes": {
+        "static": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "Pantalla en estática. Falta la banda sonora: sigue las notas en orden, sin detenerte."
+        },
+        "scene": {
+          "speaker": "proyector",
+          "mood": "sorprendida",
+          "text": "Escena uno, interior, noche. Alguien juega a ser fontanero con bigote. Una voz pregunta: «Mamma mia… ¿y eso qué significa?».",
+          "next": "q"
+        },
+        "q": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "Dos personas dijeron «Mamma mia» y hablaban de cosas distintas. ¿Quién tenía razón?",
+          "choices": [
+            {
+              "text": "El fontanero.",
+              "next": "no"
+            },
+            {
+              "text": "El diccionario.",
+              "next": "no"
+            },
+            {
+              "text": "Los dos.",
+              "next": "ok"
+            }
+          ]
+        },
+        "no": {
+          "speaker": "proyector",
+          "mood": "bromista",
+          "text": "Esa toma no convence al público. Repasemos la escena."
+        },
+        "ok": {
+          "speaker": "proyector",
+          "mood": "emotiva",
+          "text": "¡Corte! Se queda. Una conversación puede ir por dos caminos y llegar al mismo lado.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "cine/puente-1",
+              "value": "si"
+            },
+            {
+              "type": "fragment",
+              "id": 16
+            }
+          ]
+        },
+        "done": {
+          "speaker": "proyector",
+          "mood": "feliz",
+          "text": "Esta escena ya encontró su final. El puente sigue encendido."
+        }
+      }
+    },
+    "eco-2": {
+      "start": "static",
+      "variants": [
+        {
+          "key": "cine/puente-2",
+          "value": "si",
+          "start": "done"
+        },
+        {
+          "key": "melodia/2",
+          "value": "si",
+          "start": "scene"
+        }
+      ],
+      "nodes": {
+        "static": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "Pantalla en estática. Falta la banda sonora: sigue las notas en orden, sin detenerte."
+        },
+        "scene": {
+          "speaker": "proyector",
+          "mood": "sorprendida",
+          "text": "Escena dos, exterior, noche. Un teléfono brilla en la oscuridad y solo suenan canciones de amor, una tras otra.",
+          "next": "q"
+        },
+        "q": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "El protagonista jura que no buscó ninguna. ¿Qué sabía el algoritmo?",
+          "choices": [
+            {
+              "text": "Su ubicación exacta.",
+              "next": "no"
+            },
+            {
+              "text": "En quién estaba pensando.",
+              "next": "ok"
+            },
+            {
+              "text": "Que tenía el volumen alto.",
+              "next": "no"
+            }
+          ]
+        },
+        "no": {
+          "speaker": "proyector",
+          "mood": "bromista",
+          "text": "Técnicamente posible, románticamente pobre. Otra toma."
+        },
+        "ok": {
+          "speaker": "proyector",
+          "mood": "emotiva",
+          "text": "Hasta una máquina se dio cuenta. Hey there, puente nuevo.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "cine/puente-2",
+              "value": "si"
+            },
+            {
+              "type": "fragment",
+              "id": 14
+            }
+          ]
+        },
+        "done": {
+          "speaker": "proyector",
+          "mood": "feliz",
+          "text": "Esta escena ya encontró su final. El puente sigue encendido."
+        }
+      }
+    },
+    "eco-3": {
+      "start": "static",
+      "variants": [
+        {
+          "key": "cine/puente-3",
+          "value": "si",
+          "start": "done"
+        },
+        {
+          "key": "melodia/3",
+          "value": "si",
+          "start": "scene"
+        }
+      ],
+      "nodes": {
+        "static": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "Pantalla en estática. Falta la banda sonora: sigue las notas en orden, sin detenerte."
+        },
+        "scene": {
+          "speaker": "proyector",
+          "mood": "sorprendida",
+          "text": "Escena tres, azotea, noche. Hay una media luna color mora y nadie dice nada. Solo suena una canción.",
+          "next": "q"
+        },
+        "q": {
+          "speaker": "proyector",
+          "mood": "pensativa",
+          "text": "¿Adónde lleva una canción así?",
+          "choices": [
+            {
+              "text": "A la siguiente de la lista.",
+              "next": "no"
+            },
+            {
+              "text": "Al coro, si hay suerte.",
+              "next": "no"
+            },
+            {
+              "text": "Directo a una persona.",
+              "next": "ok"
+            }
+          ]
+        },
+        "no": {
+          "speaker": "proyector",
+          "mood": "bromista",
+          "text": "El director niega con la cabeza. Escucha la escena otra vez."
+        },
+        "ok": {
+          "speaker": "proyector",
+          "mood": "emotiva",
+          "text": "Fundido a mora. El último puente es tuyo.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "cine/puente-3",
+              "value": "si"
+            },
+            {
+              "type": "fragment",
+              "id": 13
+            }
+          ]
+        },
+        "done": {
+          "speaker": "proyector",
+          "mood": "feliz",
+          "text": "Esta escena ya encontró su final. El puente sigue encendido."
+        }
+      }
+    },
+    "cartel-cine": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Función de esta noche: sigue las notas en el orden en que brillan. Después, habla con la pantalla.»"
+        }
+      }
+    },
+    "cartel-organo": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "«Se busca músico para el gran final. No se exige experiencia, se exige sentir el clic.»"
+        }
+      }
     }
   },
   "items": {
@@ -975,6 +1231,16 @@
     "santuario": {
       "name": "El Santuario de los 21 Meses",
       "subtitle": "Aquí se guardan las luces"
+    }
+  },
+  "rhythm": {
+    "clic": {
+      "title": "Tenemos como un clic",
+      "success": "Dos personas, una misma canción y ni una nota de sobra. El portal al Santuario se enciende."
+    },
+    "latido": {
+      "title": "Un solo latido",
+      "success": "El jardín late al mismo compás. El camino al árbol está abierto."
     }
   }
 }

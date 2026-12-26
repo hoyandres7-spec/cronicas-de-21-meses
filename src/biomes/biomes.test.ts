@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { lore } from '../data/lore'
-import { reachable, TileMap } from '../engine/TileMap'
+import { WALK_SPEED } from '../engine/Player'
+import { reachable, TILE, TileMap } from '../engine/TileMap'
 import { useGameStore, worldActive } from '../store/gameStore'
 import { FRAGMENT_TOTAL } from '../store/save'
+import { MELODIES } from './cine'
+import { NOTE_SECONDS } from './cineRules'
 import { BIOMES, biomeTally, buildBiome, FRAGMENT_RANGE } from './index'
 
 const s = () => useGameStore.getState()
@@ -11,6 +14,9 @@ describe.each(BIOMES)('mapa de %s', (id) => {
   const map = new TileMap(buildBiome(id))
   const { data } = map
   for (const o of data.objects) if (o.goneWith || o.timer || o.kind === 'ice') data.collision[map.index(o.x, o.y)] = 0
+  for (const b of data.bridges) {
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) data.collision[map.index(x, y)] = 0
+  }
   // Con frío los lagos del bioma del clima se pueden cruzar.
   if (id === 'clima') data.ground.forEach((tile, i) => { if (tile === 'water') data.collision[i] = 0 })
   const area = reachable(map, data.spawn)
@@ -89,5 +95,19 @@ describe('viajes', () => {
     s().collect('campus/m0', { type: 'mamoncillo' })
     expect(biomeTally('campus', s().progress)).toMatchObject({ fragments: { found: 1, total: 4 }, mamoncillos: { found: 1, total: planted } })
     expect(biomeTally('fruteria', s().progress).fragments.found).toBe(1)
+  })
+})
+
+describe('melodías del cine', () => {
+  const map = new TileMap(buildBiome('cine'))
+  it('cada nota se alcanza a tiempo caminando', () => {
+    for (const { key, notes } of MELODIES) {
+      notes.forEach((note, i) => {
+        expect(map.isSolid(note.x, note.y), key).toBe(false)
+        const before = notes[i - 1]
+        if (before) expect((Math.hypot(note.x - before.x, note.y - before.y) * TILE) / WALK_SPEED, `${key} nota ${i}`).toBeLessThan(NOTE_SECONDS * 0.85)
+      })
+      expect(lore.dialogues[`eco-${key.at(-1)}`]).toBeDefined()
+    }
   })
 })

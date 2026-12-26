@@ -1,14 +1,15 @@
 import type { Loot } from '../store/gameStore'
+import type { RhythmId } from '../rhythm/chart'
 import type { BiomeId } from '../store/save'
 import type { Rect, Size, Vec2 } from '../types/game'
 
 export const TILE = 32
 
-export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud'
+export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud' | 'void'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice' | 'screen' | 'projector' | 'seat' | 'organ'
 
-export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string }
+export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string } | { type: 'rhythm'; id: RhythmId }
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
@@ -33,6 +34,9 @@ export interface Pickup extends Vec2 {
   loot: Loot
 }
 
+/** Camino que se materializa cuando existe una decisión. */
+export interface Bridge extends Rect { when: string }
+
 export interface TileMapData {
   id: BiomeId
   cols: number
@@ -44,6 +48,7 @@ export interface TileMapData {
   collision: Uint8Array
   objects: MapObject[]
   pickups: Pickup[]
+  bridges: Bridge[]
 }
 
 /** Consultas espaciales sobre un mapa; lo que queda fuera es sólido. */
