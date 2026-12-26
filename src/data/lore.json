@@ -1257,7 +1257,7 @@
       "type": "order",
       "title": "La nota del banco",
       "prompt": "Los renglones de esta nota se desordenaron. Léela en voz alta y ponlos en su sitio.",
-      "hint": "Primero llueve. El abrazo va al final.",
+      "hint": "Primero llueve. La llegada va al final.",
       "success": "Ahora sí se entiende.",
       "items": [
         "Empezó a caer un aguacero.",
@@ -1386,7 +1386,7 @@
   "rhythm": {
     "clic": {
       "title": "Tenemos como un clic",
-      "success": "Dos personas, una misma canción y ni una nota de sobra. El portal al Santuario se enciende."
+      "success": "Dos personas, una misma canción y ni una nota de sobra. Algo despertó junto al portal del Santuario."
     },
     "latido": {
       "title": "Un solo latido",

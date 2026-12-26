@@ -33,6 +33,8 @@ export class RhythmGame {
   private origin = performance.now() / 1000
   private frozen = 0
   private last = 0
+  /** Hora de audio en que arranca la canción. */
+  private startsAt = 0
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   constructor(canvas: HTMLCanvasElement, song: Song, windows: Windows) {
@@ -55,7 +57,10 @@ export class RhythmGame {
     const context = this.tone.getContext()
     const raw = context.rawContext as AudioContext
     // `immediate` es lo que suena ahora; `now` va adelantado para programar.
-    return this.tone.getTransport().getSecondsAtTime(this.tone.immediate()) - LEAD_IN - (raw.outputLatency || 0)
+    const heard = this.tone.immediate()
+    // Hasta que arranca la canción, el transporte aún cuenta la música de la zona.
+    const seconds = heard < this.startsAt ? 0 : this.tone.getTransport().getSecondsAtTime(heard)
+    return seconds - LEAD_IN - (raw.outputLatency || 0)
   }
 
   private schedule(tone: typeof ToneModule): void {
@@ -92,7 +97,8 @@ export class RhythmGame {
         transport.schedule((t) => hat.triggerAttackRelease(0.05, t), at + beat / 2)
       }
     })
-    transport.start()
+    this.startsAt = tone.now()
+    transport.start(this.startsAt)
   }
 
   press(lane: number): void {
