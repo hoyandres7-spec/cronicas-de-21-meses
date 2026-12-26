@@ -11,6 +11,7 @@ export interface Scene {
   /** Posición que se guarda en la partida. */
   readonly position: Vec2
   readonly particles: Particles
+  pendingShake: { strength: number; seconds: number } | null
   /** `input` es null cuando la persona no controla el mundo. */
   update(dt: number, input: Input | null, view: Vec2, size: Size): void
   /** Dibuja en coordenadas de mundo; `view` es la esquina visible. */

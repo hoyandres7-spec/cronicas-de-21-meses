@@ -4,9 +4,9 @@ import type { Rect, Size, Vec2 } from '../types/game'
 
 export const TILE = 32
 
-export type GroundTile = 'grass' | 'path' | 'plaza' | 'water'
+export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike'
 
 export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string }
 
@@ -22,6 +22,9 @@ export interface MapObject {
   goneWith?: string
   /** Invisible hasta que la linterna lo alumbra. */
   hidden?: boolean
+  /** Reja que abre una placa con este nombre. */
+  timer?: string
+  open?: boolean
 }
 
 /** Hallazgo que se recoge al tocarlo. */

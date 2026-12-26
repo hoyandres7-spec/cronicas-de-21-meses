@@ -43,6 +43,8 @@ export class Player {
   private interactLeft = 0
   private ghostTimer = 0
   private moving = false
+  private push: Vec2 = { x: 0, y: 0 }
+  private safeLeft = 0
 
   constructor(tile: Vec2) {
     this.body = { x: tile.x * TILE + 9, y: tile.y * TILE + 12, w: 14, h: 10 }
@@ -66,6 +68,22 @@ export class Player {
     return this.moving ? 'walk' : 'idle'
   }
 
+  /** Invulnerable un momento después de un golpe. */
+  get safe(): boolean {
+    return this.safeLeft > 0
+  }
+
+  /** Empuja a Vanesa lejos de `from`. Devuelve false si estaba protegida. */
+  knock(from: Vec2): boolean {
+    if (this.safe) return false
+    const { x, y } = this.feet
+    const length = Math.hypot(x - from.x, y - from.y) || 1
+    this.push = { x: ((x - from.x) / length) * 260, y: ((y - from.y) / length) * 260 }
+    this.safeLeft = 1
+    this.dashLeft = 0
+    return true
+  }
+
   get dashing(): boolean {
     return this.dashLeft > 0
   }
@@ -78,6 +96,7 @@ export class Player {
   update(dt: number, map: TileMap, intent: PlayerIntent): void {
     this.time += dt
     this.cooldown = Math.max(0, this.cooldown - dt)
+    this.safeLeft = Math.max(0, this.safeLeft - dt)
     this.interactLeft = Math.max(0, this.interactLeft - dt)
     this.dashLeft = this.dashLeft - dt > 1e-9 ? this.dashLeft - dt : 0
     for (const ghost of this.ghosts) ghost.life -= dt
@@ -113,7 +132,11 @@ export class Player {
     }
 
     const { x, y } = this.body
-    const hit = moveBody(map, this.body, { x: this.velocity.x * dt, y: this.velocity.y * dt })
+    const hit = moveBody(map, this.body, {
+      x: (this.velocity.x + this.push.x) * dt, y: (this.velocity.y + this.push.y) * dt,
+    })
+    const fade = Math.exp(-10 * dt)
+    this.push = { x: this.push.x * fade, y: this.push.y * fade }
     if (hit.hitX) this.velocity.x = 0
     if (hit.hitY) this.velocity.y = 0
     const distance = Math.hypot(this.body.x - x, this.body.y - y)

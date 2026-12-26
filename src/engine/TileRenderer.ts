@@ -40,7 +40,7 @@ export class TileRenderer {
     const items: Drawable[] = [...actors]
     for (const object of this.visible(view, size)) {
       if (object.kind === 'arch') continue
-      if (object.hidden) continue
+      if (object.hidden || object.open) continue
       items.push({ feet: (object.y + 1) * TILE, draw: (c) => drawProp(c, object, this.palette) })
     }
     items.sort((a, b) => a.feet - b.feet)
@@ -105,6 +105,13 @@ export class TileRenderer {
       ctx.fillStyle = palette.seam
       ctx.fillRect(x, y + 15, TILE, 1)
       ctx.fillRect(x + 16, y, 1, TILE)
+    } else if (tile === 'mud') {
+      for (let i = 0; i < 3; i++) {
+        const [px, py] = dot(i)
+        ellipse(ctx, palette.water, px + 3, py + 3, 7, 3)
+        ctx.fillStyle = palette.ripple
+        ctx.fillRect(px, py + 1, 5, 1)
+      }
     } else {
       ctx.fillStyle = palette.ripple
       for (let i = 0; i < 2; i++) ctx.fillRect(...dot(i), 9, 1)
@@ -146,7 +153,7 @@ export class TileRenderer {
   }
 }
 
-const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints'])
+const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints', 'fence', 'fence-side'])
 
 function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Palette): void {
   const x = object.x * TILE
@@ -279,6 +286,65 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       ctx.stroke()
       ctx.fillStyle = '#e8d2ac'
       for (const [px, py] of [[-4, 42], [26, 42], [0, 25], [27, 28]] as const) ctx.fillRect(x + px, feet - py, 8, 7)
+      break
+    case 'fence-side':
+      ctx.fillStyle = '#b57f52'
+      ctx.fillRect(cx - 4, feet - TILE - 18, 3, TILE)
+      ctx.fillRect(cx + 1, feet - TILE - 10, 3, TILE)
+      ctx.fillStyle = '#8a5a3c'
+      ctx.fillRect(cx - 3, feet - 26, 6, 24)
+      break
+    case 'fence':
+      ctx.fillStyle = '#8a5a3c'
+      ctx.fillRect(x + 4, feet - 26, 5, 24)
+      ctx.fillRect(x + 23, feet - 26, 5, 24)
+      ctx.fillStyle = '#b57f52'
+      ctx.fillRect(x, feet - 22, TILE, 5)
+      ctx.fillRect(x, feet - 12, TILE, 5)
+      break
+    case 'stall': {
+      ctx.fillStyle = '#93613b'
+      ctx.fillRect(x - 10, feet - 22, 52, 19)
+      ctx.fillStyle = '#6b4a35'
+      ctx.fillRect(x - 9, feet - 48, 3, 30)
+      ctx.fillRect(x + 38, feet - 48, 3, 30)
+      const fruit = ['#f4a63c', '#e8574f', '#a9c86a', '#f6e27a']
+      for (let i = 0; i < 6; i++) ellipse(ctx, fruit[(i + object.x) % 4] ?? '#f4a63c', x - 4 + i * 8, feet - 24, 5)
+      const cloth = object.x % 2 ? '#e8574f' : '#3f8f7a'
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = i % 2 ? '#fff4d0' : cloth
+        ctx.fillRect(x - 12 + i * 8, feet - 60, 8, 14)
+        ctx.fillRect(x - 11 + i * 8, feet - 46, 6, 3)
+      }
+      if (object.action) {
+        ellipse(ctx, '#8a5540', cx, feet - 34, 7)
+        ctx.fillStyle = '#d8d2dc'
+        ctx.fillRect(cx - 7, feet - 42, 14, 5)
+        ctx.fillStyle = '#2a1719'
+        ctx.fillRect(cx - 3, feet - 35, 2, 2)
+        ctx.fillRect(cx + 2, feet - 35, 2, 2)
+      }
+      break
+    }
+    case 'crate':
+      ctx.fillStyle = '#93613b'
+      ctx.fillRect(x + 4, feet - 20, 24, 18)
+      ctx.fillStyle = '#b98f5e'
+      ctx.fillRect(x + 4, feet - 20, 24, 3)
+      ctx.fillRect(x + 4, feet - 11, 24, 3)
+      for (let i = 0; i < 3; i++) ellipse(ctx, i % 2 ? '#a9c86a' : '#f4a63c', x + 9 + i * 7, feet - 22, 5)
+      break
+    case 'bike':
+      ellipse(ctx, '#2a2330', x + 3, feet - 8, 9)
+      ellipse(ctx, '#2a2330', x + 31, feet - 8, 9)
+      ellipse(ctx, '#8d98bd', x + 3, feet - 8, 4)
+      ellipse(ctx, '#8d98bd', x + 31, feet - 8, 4)
+      ctx.fillStyle = '#c9414a'
+      ctx.fillRect(x + 4, feet - 22, 22, 9)
+      ctx.fillStyle = '#2a2330'
+      ctx.fillRect(x + 1, feet - 25, 14, 4)
+      ctx.fillRect(x + 25, feet - 33, 3, 18)
+      ctx.fillRect(x + 21, feet - 34, 8, 3)
       break
     case 'gate':
       ctx.fillStyle = '#1a1f35'

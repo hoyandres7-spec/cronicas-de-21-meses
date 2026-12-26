@@ -1,11 +1,12 @@
 import type { TileMapData } from '../engine/TileMap'
 import { BIOMES, type BiomeId, type Progress } from '../store/save'
 import { buildCampus } from './campus'
+import { buildFruteria } from './fruteria'
 import { buildClearing } from './clearing'
 
 const BUILDERS: Record<BiomeId, () => TileMapData> = {
   campus: buildCampus,
-  fruteria: () => buildClearing('fruteria', 'campus', 'clima'),
+  fruteria: buildFruteria,
   clima: () => buildClearing('clima', 'fruteria', 'cine'),
   cine: () => buildClearing('cine', 'clima', 'santuario'),
   santuario: () => buildClearing('santuario', 'cine', null),

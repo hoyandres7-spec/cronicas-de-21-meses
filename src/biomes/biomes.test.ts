@@ -10,7 +10,7 @@ const s = () => useGameStore.getState()
 describe.each(BIOMES)('mapa de %s', (id) => {
   const map = new TileMap(buildBiome(id))
   const { data } = map
-  for (const o of data.objects) if (o.goneWith) data.collision[map.index(o.x, o.y)] = 0
+  for (const o of data.objects) if (o.goneWith || o.timer) data.collision[map.index(o.x, o.y)] = 0
   const area = reachable(map, data.spawn)
   const near = (x: number, y: number) =>
     [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx = 0, dy = 0]) => area.has(map.index(x + dx, y + dy)))

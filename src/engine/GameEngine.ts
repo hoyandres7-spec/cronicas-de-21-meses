@@ -97,6 +97,9 @@ export class GameEngine {
     if (playing) this.autosave.tick(dt)
     this.scene.update(dt, playing ? this.input : null, this.camera, this.viewport.view)
     this.input.endStep()
+    const shake = this.scene.pendingShake
+    if (shake) this.camera.shake(shake.strength, shake.seconds)
+    this.scene.pendingShake = null
     this.camera.update(this.scene.focus, dt)
   }
 

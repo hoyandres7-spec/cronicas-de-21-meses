@@ -52,7 +52,9 @@
     "sealed": "El portal sigue sellado. Falta algo en esta zona.",
     "revealed": "La linterna reveló algo",
     "cluesMissing": "Al tablero le faltan pistas: {found} de {total}. Busca con la linterna.",
-    "chooseClue": "Elige una pista y luego lo que significa."
+    "chooseClue": "Elige una pista y luego lo que significa.",
+    "exhausted": "Un respiro. Vanesa recupera el aliento y vuelve a intentarlo.",
+    "mission": "Racimos: {found} de {total}. Quedan {seconds} s"
   },
   "speakers": {
     "vanesa": {
@@ -62,6 +64,10 @@
     "lumbre": {
       "name": "Lumbre",
       "pitch": 587
+    },
+    "frutera": {
+      "name": "Doña Fruta",
+      "pitch": 330
     }
   },
   "dialogues": {
@@ -346,6 +352,195 @@
           "speaker": "vanesa",
           "mood": "pensativa",
           "text": "«Aviso: esta red universitaria publica fotos. Cualquier parecido con espiar es casualidad.»"
+        }
+      }
+    },
+    "frutera": {
+      "start": "a",
+      "variants": [
+        {
+          "key": "team-mamoncillo",
+          "value": "fallida",
+          "start": "otra"
+        },
+        {
+          "key": "team-mamoncillo",
+          "value": "lograda",
+          "start": "fin"
+        }
+      ],
+      "nodes": {
+        "a": {
+          "speaker": "frutera",
+          "mood": "feliz",
+          "text": "¡Mamoncillos frescos! Bueno, frescos y desaparecidos. Un racimo especial se desarmó por toda la plaza.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "¿Mamoncillos sueltos y nadie los está recogiendo?",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "frutera",
+          "mood": "bromista",
+          "text": "El sol los daña rápido. Si juntas los seis a tiempo, entras oficialmente al Team Mamoncillo.",
+          "choices": [
+            {
+              "text": "Nací lista.",
+              "effects": [
+                {
+                  "type": "decide",
+                  "key": "team-mamoncillo",
+                  "value": "aceptada"
+                }
+              ]
+            },
+            {
+              "text": "Primero estiro. Vengo del gimnasio.",
+              "next": "luego"
+            }
+          ]
+        },
+        "luego": {
+          "speaker": "frutera",
+          "mood": "bromista",
+          "text": "¿Del gimnasio a la frutería? Esa rutina la conozco."
+        },
+        "otra": {
+          "speaker": "frutera",
+          "mood": "feliz",
+          "text": "Volví a esparcirlos. Digo, se volvieron a caer. ¿Otra ronda?",
+          "choices": [
+            {
+              "text": "Otra ronda.",
+              "effects": [
+                {
+                  "type": "decide",
+                  "key": "team-mamoncillo",
+                  "value": "aceptada"
+                }
+              ]
+            },
+            {
+              "text": "Dame un minuto.",
+              "next": "luego"
+            }
+          ]
+        },
+        "fin": {
+          "speaker": "frutera",
+          "mood": "feliz",
+          "text": "Miembro honorario del equipo. Tienes descuento vitalicio, no transferible a Italia."
+        }
+      }
+    },
+    "mision-lograda": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "frutera",
+          "mood": "sorprendida",
+          "text": "¡Los seis! Ni uno golpeado.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Hay quien prefiere la piña, el mango o el kiwi. Yo ya elegí equipo.",
+          "next": "c"
+        },
+        "c": {
+          "speaker": "frutera",
+          "mood": "emotiva",
+          "text": "Entre los racimos venía esto. Creo que es tuyo.",
+          "effects": [
+            {
+              "type": "fragment",
+              "id": 7
+            }
+          ]
+        }
+      }
+    },
+    "mision-fallida": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "frutera",
+          "mood": "pensativa",
+          "text": "Se nos fue el sol. Respira y vuelve a hablarme cuando quieras repetir."
+        }
+      }
+    },
+    "moto": {
+      "start": "a",
+      "variants": [
+        {
+          "key": "recuerdo/moto",
+          "value": "si",
+          "start": "c"
+        }
+      ],
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "Una moto empapada, parqueada en la U.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "«En quince minutos te recojo.» Después de semejante aguacero, volvió por la moto. Y por mí.",
+          "next": "c",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "recuerdo/moto",
+              "value": "si"
+            },
+            {
+              "type": "fragment",
+              "id": 5
+            }
+          ]
+        },
+        "c": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Ahora todo tiene sentido."
+        }
+      }
+    },
+    "cartel-ruta": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Al norte, la plaza del mercado. Al este, Llanogrande. Al centro, carritos con prisa.»"
+        }
+      }
+    },
+    "cartel-carritos": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "bromista",
+          "text": "«Los carritos no frenan. Usted sí.» Shift para cruzar rápido, entonces."
+        }
+      }
+    },
+    "cartel-bodega": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Bodega con reloj: la placa del suelo abre la reja cinco segundos.»"
         }
       }
     }

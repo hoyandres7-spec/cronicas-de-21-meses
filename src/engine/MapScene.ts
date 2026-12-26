@@ -1,6 +1,8 @@
 import type { BiomeId } from '../store/save'
 import type { Size, Vec2 } from '../types/game'
 import { lore } from '../data/lore'
+import { createRules } from '../biomes/createRules'
+import type { BiomeRules } from '../biomes/rules'
 import { type Atmosphere, THEMES } from '../biomes/themes'
 import { useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
@@ -43,6 +45,9 @@ export class MapScene implements Scene {
   private torchAngle = Math.PI / 2
   private time = 0
   private restTimer = 0
+  private readonly rules: BiomeRules | null
+  /** Temblor pedido por la zona; el motor lo pasa a la cámara. */
+  pendingShake: { strength: number; seconds: number } | null = null
   private readonly reveal = new Reveal()
   private seenDecisions: Readonly<Record<string, string>> | null = null
 
@@ -60,6 +65,11 @@ export class MapScene implements Scene {
     }
     this.player = new Player(door ? { x: door.x, y: door.y + 1 } : data.spawn)
     if (start) this.player.placeAt(start, this.map)
+    this.rules = createRules(data.id, {
+      player: this.player, map: this.map, particles: this.particles,
+      hurt: (amount, at) => this.hurt(amount, at),
+      shake: (strength, seconds) => { this.pendingShake = { strength, seconds } },
+    })
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     const { decisions } = useGameStore.getState().progress
     this.pickups = data.pickups.filter((p) => !(`hallazgo/${data.id}/${p.id}` in decisions))
@@ -91,6 +101,7 @@ export class MapScene implements Scene {
       if (store.progress.energy < REST_ENERGY) this.rest(dt)
     }
     player.speedMultiplier = buffs.has('speed') ? 1.4 : 1
+    if (input) this.rules?.update(dt, input)
     player.canDash = store.progress.energy >= DASH_COST
     const wasDashing = player.dashing
     player.update(dt, this.map, input ? {
@@ -121,7 +132,8 @@ export class MapScene implements Scene {
     const { player } = this
     const { x, y } = player.feet
     this.tiles.drawGround(ctx, view, size)
-    this.tiles.drawSorted(ctx, view, size, [{
+    this.rules?.drawGround?.(ctx)
+    this.tiles.drawSorted(ctx, view, size, [...(this.rules?.drawables?.() ?? []), {
       feet: y,
       draw: (c) => {
         c.save()
@@ -131,7 +143,10 @@ export class MapScene implements Scene {
         }
         c.restore()
         drawShadow(c, x, y, this.lampFeet)
+        c.save()
+        if (player.safe && Math.sin(this.time * 40) > 0) c.globalAlpha = 0.35
         drawVanesa(c, x, y, player)
+        c.restore()
       },
     }, ...this.pickups.map((pickup) => ({
       feet: (pickup.y + 0.7) * TILE,
@@ -163,6 +178,20 @@ export class MapScene implements Scene {
       this.particles.emit('glint', (object.x + 0.5) * TILE, (object.y + 0.5) * TILE, 6)
     }
     if (gone.length > 0) data.objects = data.objects.filter((o) => !gone.includes(o))
+  }
+
+  private hurt(amount: number, from: Vec2): void {
+    if (!this.player.knock(from)) return
+    const store = useGameStore.getState()
+    store.changeEnergy(-amount)
+    this.pendingShake = { strength: 5, seconds: 0.3 }
+    this.particles.emit('spark', this.player.feet.x, this.player.feet.y - 16, 10)
+    if (useGameStore.getState().progress.energy > 0) return
+    // Sin energía se vuelve al inicio de la zona, sin perder progreso.
+    const { spawn } = this.map.data
+    this.player.placeAt({ x: (spawn.x + 0.5) * TILE, y: (spawn.y + 0.7) * TILE }, this.map)
+    store.changeEnergy(60)
+    store.notify(lore.ui.exhausted)
   }
 
   private searchClues(dt: number): void {

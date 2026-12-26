@@ -22,6 +22,8 @@ export function canTransition(from: GameState, to: GameState): boolean {
 
 export type Loot = { type: 'mamoncillo' } | { type: 'item'; id: ItemId } | { type: 'fragment'; id: number }
 
+export interface Mission { seconds: number; found: number; total: number }
+
 export type Panel = 'inventory' | 'codex' | 'map'
 
 interface GameStore {
@@ -33,6 +35,7 @@ interface GameStore {
   /** Viaje en curso; `arrived` indica que la zona ya cambió. */
   transit: { from: BiomeId; to: BiomeId; arrived: boolean } | null
   showTitle: boolean
+  mission: Mission | null
   notice: { key: number; text: string } | null
   activeBuffs: BuffId[]
   shakeIntensity: number
@@ -56,6 +59,8 @@ interface GameStore {
   decide: (key: string, value: string) => void
   changeEnergy: (amount: number) => void
   notify: (text: string) => void
+  /** Actualiza el reloj de la misión solo si cambia lo que se ve. */
+  setMission: (mission: Mission | null) => void
   /** Recoge un hallazgo del mapa; devuelve false si ya se había recogido. */
   collect: (key: string, loot: Loot) => boolean
   useItem: (id: ItemId) => boolean
@@ -94,6 +99,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     puzzle: null,
     transit: null,
     showTitle: false,
+    mission: null,
     notice: null,
     activeBuffs: [],
     shakeIntensity: 1,
@@ -108,7 +114,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     begin: (progress = newProgress()) => {
       if (get().state === 'MENU') {
         buffs.clear()
-        set({ activeBuffs: [], notice: null, transit: null, showTitle: true, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
+        set({ activeBuffs: [], notice: null, transit: null, mission: null, showTitle: true, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
       }
     },
     setPaused: (paused) => {
@@ -141,6 +147,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
     decide: (key, value) => patch({ decisions: { ...get().progress.decisions, [key]: value } }),
     changeEnergy: (amount) => patch({ energy: clamp(get().progress.energy + amount, MAX_ENERGY) }),
     notify: (text) => set({ notice: { key: (get().notice?.key ?? 0) + 1, text } }),
+    setMission: (mission) => {
+      const now = get().mission
+      if (now?.seconds !== mission?.seconds || now?.found !== mission?.found) set({ mission })
+    },
     collect: (key, loot) => {
       const flag = `hallazgo/${key}`
       if (flag in get().progress.decisions) return false
@@ -194,6 +204,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({
         transit: { ...transit, arrived: true },
         showTitle: true,
+        mission: null,
         progress: {
           ...progress, biome: transit.to, position: null,
           decisions: { ...progress.decisions, [`visita/${transit.from}`]: 'si', [`visita/${transit.to}`]: 'si' },

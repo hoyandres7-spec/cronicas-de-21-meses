@@ -47,6 +47,16 @@ export function Portrait({ speaker, mood }: { speaker: string; mood: Mood }) {
           <path d="M48 52l-2 8h4" fill="none" stroke="#c58a70" strokeWidth="1.8" />
           <path d={MOUTH[mood]} fill={mood === 'sorprendida' ? '#a63e45' : 'none'} stroke="#a63e45" strokeWidth="3" strokeLinecap="round" />
         </>
+      ) : speaker === 'frutera' ? (
+        <>
+          <path d="M10 96q4-24 38-24t38 24z" fill="#3f8f7a" />
+          <path d="M34 74h28v22h-28z" fill="#fff4d0" />
+          <path d="M27 46q0-24 21-24t21 24q0 30-21 32q-21-2-21-32" fill="#a8694c" />
+          <path d="M22 44q2-28 26-29q24 1 26 29q-9-10-14-15q-14 3-26 0q-7 6-12 15" fill="#d8d2dc" />
+          <circle cx="62" cy="17" r="7" fill="#e8574f" />
+          {face('#2a1719')}
+          <path d={MOUTH[mood]} fill="none" stroke="#7a2f33" strokeWidth="2.8" strokeLinecap="round" />
+        </>
       ) : (
         <>
           <circle cx="48" cy="52" r="40" fill="#f4c66a" opacity=".16" />

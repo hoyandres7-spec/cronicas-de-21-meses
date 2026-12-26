@@ -62,6 +62,17 @@ describe('Player', () => {
     expect(p.dashing).toBe(true)
   })
 
+  it('un golpe empuja una vez y protege un segundo', () => {
+    const p = new Player({ x: 30, y: 30 })
+    const x = p.feet.x
+    expect(p.knock({ x: x + 10, y: p.feet.y })).toBe(true)
+    expect(p.knock({ x: x + 10, y: p.feet.y })).toBe(false)
+    run(p, 0.5, intent())
+    expect(p.feet.x).toBeLessThan(x - 15)
+    run(p, 0.6, intent())
+    expect(p.safe).toBe(false)
+  })
+
   it('sin energía no hay dash', () => {
     const p = new Player({ x: 30, y: 30 })
     p.canDash = false
