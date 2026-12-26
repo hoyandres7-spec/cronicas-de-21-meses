@@ -72,6 +72,7 @@ export class GameEngine {
     this.last = now
     const { state, paused, shakeIntensity } = useGameStore.getState()
     this.camera.shakeScale = this.reducedMotion.matches ? 0 : shakeIntensity
+    this.scene.particles.density = this.reducedMotion.matches ? 0.25 : 1
     this.fitView()
     if (state !== 'EXPLORING' || paused) this.input.clear()
     if (!paused) this.clock.advance(delta, this.step)
@@ -79,7 +80,7 @@ export class GameEngine {
   }
 
   private readonly step = (dt: number): void => {
-    this.scene.update(dt, useGameStore.getState().state === 'EXPLORING' ? this.input : null)
+    this.scene.update(dt, useGameStore.getState().state === 'EXPLORING' ? this.input : null, this.camera, this.viewport.view)
     this.input.endStep()
     this.camera.update(this.scene.focus, dt)
   }

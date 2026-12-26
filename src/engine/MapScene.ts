@@ -1,7 +1,8 @@
 import type { Size, Vec2 } from '../types/game'
-import { makeCanvas } from './canvas'
 import type { Input } from './Input'
-import { GHOST_LIFE, Player } from './Player'
+import { Lighting, type Light } from './Lighting'
+import { Particles, type ParticleKind } from './Particles'
+import { type Facing, GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
 import type { Scene } from './Scene'
 import { TILE, TileMap, type TileMapData } from './TileMap'
@@ -9,38 +10,46 @@ import { TileRenderer } from './TileRenderer'
 import { drawShadow, drawVanesa } from './vanesaSprite'
 
 const STILL = { direction: { x: 0, y: 0 }, dash: false, interact: false }
+const FACING_ANGLE: Record<Facing, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }
+const WARM = '255,168,72'
 
-function paintGlow(): HTMLCanvasElement {
-  const [canvas, ctx] = makeCanvas(256, 256)
-  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
-  g.addColorStop(0, 'rgba(255,214,140,.7)')
-  g.addColorStop(0.25, 'rgba(244,170,90,.26)')
-  g.addColorStop(1, 'rgba(244,150,80,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 256, 256)
-  return canvas
+export interface Atmosphere {
+  color: string
+  /** Opacidad de la oscuridad, de 0 a 1. */
+  darkness: number
+  weather: { kind: ParticleKind; rate: number }[]
 }
+
+const NIGHT: Atmosphere = {
+  color: '#080c20', darkness: 0.64, weather: [{ kind: 'dust', rate: 5 }, { kind: 'petal', rate: 4 }],
+}
+
+interface Firefly { x: number; y: number; phase: number }
 
 /** Exploración de un tilemap con Vanesa. */
 export class MapScene implements Scene {
   readonly world: Size
+  readonly particles = new Particles()
   private readonly map: TileMap
   private readonly tiles: TileRenderer
-  private readonly glow = paintGlow()
+  private readonly lighting = new Lighting()
+  private readonly atmosphere: Atmosphere
   private readonly player: Player
   private readonly lamps: Vec2[]
   private readonly lampFeet: Vec2[]
-  private readonly fireflies: { x: number; y: number; phase: number }[]
+  private readonly fireflies: Firefly[]
+  private torchAngle = Math.PI / 2
   private time = 0
 
-  constructor(data: TileMapData) {
+  constructor(data: TileMapData, atmosphere: Atmosphere = NIGHT) {
     this.map = new TileMap(data)
     this.tiles = new TileRenderer(this.map)
+    this.atmosphere = atmosphere
     this.world = this.map.size
     this.player = new Player(data.spawn)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
-    this.fireflies = Array.from({ length: 90 }, (_, i) => ({
+    this.fireflies = Array.from({ length: 60 }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
     }))
   }
@@ -50,22 +59,27 @@ export class MapScene implements Scene {
     return { x, y: y - 16 }
   }
 
-  update(dt: number, input: Input | null): void {
+  update(dt: number, input: Input | null, view: Vec2, size: Size): void {
     this.time += dt
-    this.player.update(dt, this.map, input ? {
+    const { player, particles } = this
+    const wasDashing = player.dashing
+    player.update(dt, this.map, input ? {
       direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
     } : STILL)
+    if (player.dashing && !wasDashing) particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
+
+    // La linterna gira por el camino más corto hacia donde mira Vanesa.
+    const turn = FACING_ANGLE[player.facing] - this.torchAngle
+    this.torchAngle += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt))
+
+    for (const { kind, rate } of this.atmosphere.weather) particles.ambient(kind, rate, dt, view, size)
+    particles.update(dt)
   }
 
   render(ctx: CanvasRenderingContext2D, view: Vec2, size: Size): void {
-    this.tiles.drawGround(ctx, view, size)
     const { player } = this
     const { x, y } = player.feet
-    // Bajo el personaje: encima quemaría los colores del sprite.
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
-    this.drawGlow(ctx, x, y - 10, 110 + 20 * player.dashCharge)
-    ctx.restore()
+    this.tiles.drawGround(ctx, view, size)
     this.tiles.drawSorted(ctx, view, size, [{
       feet: y,
       draw: (c) => {
@@ -80,24 +94,36 @@ export class MapScene implements Scene {
       },
     }])
     this.tiles.drawUpper(ctx, view, size)
+    this.particles.render(ctx, false)
 
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
-    for (const lamp of this.lamps) this.drawGlow(ctx, lamp.x, lamp.y, 180)
+    this.lighting.render(ctx, view, size, this.atmosphere, this.lights())
+    ctx.fillStyle = '#ffe6ae'
     for (const fly of this.fireflies) {
-      const a = this.time * 0.7 + fly.phase
-      const fx = fly.x + Math.cos(a) * 18
-      const fy = fly.y + Math.sin(a * 1.4) * 14
-      if (fx < view.x - 12 || fy < view.y - 12 || fx > view.x + size.w + 12 || fy > view.y + size.h + 12) continue
-      ctx.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(a * 2.2))
-      this.drawGlow(ctx, fx, fy, 22)
-      ctx.fillStyle = '#ffe6ae'
-      ctx.fillRect(Math.round(fx), Math.round(fy), 2, 2)
+      if (this.flicker(fly) < 0.2) continue
+      const at = this.flyPosition(fly)
+      ctx.fillRect(Math.round(at.x), Math.round(at.y), 2, 2)
     }
-    ctx.restore()
+    this.particles.render(ctx, true)
   }
 
-  private drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    ctx.drawImage(this.glow, x - size / 2, y - size / 2, size, size)
+  private lights(): Light[] {
+    const { x, y } = this.player.feet
+    return [
+      { x, y: y - 16, radius: 62, tint: WARM, intensity: 0.6 },
+      { x, y: y - 14, radius: 190, tint: '255,232,190', intensity: 0.9, cone: { angle: this.torchAngle, spread: 1.25 } },
+      ...this.lamps.map((lamp, i) => ({
+        ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
+      })),
+      ...this.fireflies.map((fly) => ({ ...this.flyPosition(fly), radius: 20, tint: '255,226,140', intensity: this.flicker(fly) * 0.6 })),
+    ]
+  }
+
+  private flyPosition(fly: Firefly): Vec2 {
+    const a = this.time * 0.7 + fly.phase
+    return { x: fly.x + Math.cos(a) * 18, y: fly.y + Math.sin(a * 1.4) * 14 }
+  }
+
+  private flicker(fly: Firefly): number {
+    return Math.max(0, Math.sin((this.time * 0.7 + fly.phase) * 2.2))
   }
 }
