@@ -153,7 +153,7 @@ export class TileRenderer {
   }
 }
 
-const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints', 'fence', 'fence-side'])
+const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints', 'fence', 'fence-side', 'ice'])
 
 function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Palette): void {
   const x = object.x * TILE
@@ -286,6 +286,19 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       ctx.stroke()
       ctx.fillStyle = '#e8d2ac'
       for (const [px, py] of [[-4, 42], [26, 42], [0, 25], [27, 28]] as const) ctx.fillRect(x + px, feet - py, 8, 7)
+      break
+    case 'ice':
+      ctx.fillStyle = '#7fbfe0'
+      ctx.fillRect(x, feet - 44, TILE, 44)
+      ctx.fillStyle = '#c9ecfa'
+      ctx.fillRect(x, feet - 48, TILE, 14)
+      ctx.fillRect(x + 4, feet - 30, 3, 16)
+      ctx.fillStyle = '#eefaff'
+      ctx.fillRect(x + 3, feet - 46, 14, 3)
+      ctx.fillRect(x + 20, feet - 28, 2, 9)
+      ctx.fillStyle = '#5a9cc6'
+      ctx.fillRect(x + 12, feet - 22, 2, 14)
+      ctx.fillRect(x + 14, feet - 14, 6, 2)
       break
     case 'fence-side':
       ctx.fillStyle = '#b57f52'

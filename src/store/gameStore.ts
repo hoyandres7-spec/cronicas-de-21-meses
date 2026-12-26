@@ -36,6 +36,8 @@ interface GameStore {
   transit: { from: BiomeId; to: BiomeId; arrived: boolean } | null
   showTitle: boolean
   mission: Mission | null
+  /** Clima activo; null fuera de la zona del clima. */
+  climate: 'frio' | 'calor' | null
   notice: { key: number; text: string } | null
   activeBuffs: BuffId[]
   shakeIntensity: number
@@ -61,6 +63,7 @@ interface GameStore {
   notify: (text: string) => void
   /** Actualiza el reloj de la misión solo si cambia lo que se ve. */
   setMission: (mission: Mission | null) => void
+  setClimate: (climate: 'frio' | 'calor' | null) => void
   /** Recoge un hallazgo del mapa; devuelve false si ya se había recogido. */
   collect: (key: string, loot: Loot) => boolean
   useItem: (id: ItemId) => boolean
@@ -100,6 +103,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     transit: null,
     showTitle: false,
     mission: null,
+    climate: null,
     notice: null,
     activeBuffs: [],
     shakeIntensity: 1,
@@ -147,6 +151,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     decide: (key, value) => patch({ decisions: { ...get().progress.decisions, [key]: value } }),
     changeEnergy: (amount) => patch({ energy: clamp(get().progress.energy + amount, MAX_ENERGY) }),
     notify: (text) => set({ notice: { key: (get().notice?.key ?? 0) + 1, text } }),
+    setClimate: (climate) => set({ climate }),
     setMission: (mission) => {
       const now = get().mission
       if (now?.seconds !== mission?.seconds || now?.found !== mission?.found) set({ mission })

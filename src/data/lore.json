@@ -54,7 +54,13 @@
     "cluesMissing": "Al tablero le faltan pistas: {found} de {total}. Busca con la linterna.",
     "chooseClue": "Elige una pista y luego lo que significa.",
     "exhausted": "Un respiro. Vanesa recupera el aliento y vuelve a intentarlo.",
-    "mission": "Racimos: {found} de {total}. Quedan {seconds} s"
+    "mission": "Racimos: {found} de {total}. Quedan {seconds} s",
+    "onIce": "El hielo se rompería bajo tus pies. Busca tierra firme.",
+    "inIce": "Aquí se formaría hielo. Da un paso primero.",
+    "needWarmth": "La ventisca empuja demasiado. Hace falta algo calientito.",
+    "cold": "Frío",
+    "hot": "Calor",
+    "changeClimate": "Cambiar clima"
   },
   "speakers": {
     "vanesa": {
@@ -541,6 +547,92 @@
           "speaker": "vanesa",
           "mood": "pensativa",
           "text": "«Bodega con reloj: la placa del suelo abre la reja cinco segundos.»"
+        }
+      }
+    },
+    "cartel-clima": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "bromista",
+          "text": "«Pronóstico: sí.» Alguien se rindió con el clima de por aquí.",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "Debajo dice: «Q cambia el clima. Con frío, los lagos se vuelven camino. Con calor, el hielo deja pasar»."
+        }
+      }
+    },
+    "cartel-ventisca": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "pensativa",
+          "text": "«Ventisca adelante. Prohibido el paso sin bolsa de agua caliente.»",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Por fin alguien entiende mis prioridades."
+        }
+      }
+    },
+    "cartel-sol": {
+      "start": "a",
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "«Con calor, camine de sombra en sombra. El fenómeno del Niño no perdona.»"
+        }
+      }
+    },
+    "botica": {
+      "start": "a",
+      "variants": [
+        {
+          "key": "recuerdo/botica",
+          "value": "si",
+          "start": "c"
+        }
+      ],
+      "nodes": {
+        "a": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "Un botiquín pequeño con un frasquito de gotas de pasiflora. Trae una nota: «Para cuando la cabeza no quiera descansar».",
+          "next": "b"
+        },
+        "b": {
+          "speaker": "vanesa",
+          "mood": "emotiva",
+          "text": "No cura un mal día. Pero alguien pensó en él antes que yo.",
+          "effects": [
+            {
+              "type": "decide",
+              "key": "recuerdo/botica",
+              "value": "si"
+            },
+            {
+              "type": "item",
+              "id": "pasiflora",
+              "amount": 2
+            },
+            {
+              "type": "fragment",
+              "id": 12
+            }
+          ]
+        },
+        "c": {
+          "speaker": "vanesa",
+          "mood": "feliz",
+          "text": "Queda el olor a hierbas. Ya llevo las gotas conmigo."
         }
       }
     }

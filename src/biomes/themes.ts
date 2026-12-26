@@ -41,7 +41,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     palette: {
       grass: '#8fb0c6', blade: '#b7d1de', path: '#6f8ea9', pathDots: ['#5f7d98', '#86a4bb'],
       plaza: '#7a92b0', plazaTiles: ['#738aa8', '#8aa1bc'], seam: '#61799a',
-      mud: '#5f7488', water: '#3a78a6', ripple: '#7db8d8', shore: '#dcecf4', edge: '#a8c5d6',
+      mud: '#5f7488', water: '#a5d5ec', ripple: '#e6f7ff', shore: '#f2fbff', edge: '#a8c5d6',
       flowers: ['#eaf4ff', '#a9d3ec'], leaf: ['#33576c', '#4b7488', '#8fb6c4'], fireflies: 0,
     },
   },
@@ -62,5 +62,16 @@ export const THEMES: Record<BiomeId, Theme> = {
       mud: '#2c3f52', water: '#0c1030', ripple: '#2b3570', shore: '#7d8cc0', edge: '#274b55',
       flowers: ['#f1d9ff', '#9fd8c8'], leaf: ['#1d4a4e', '#2f6d65', '#4f9480'], fireflies: 70,
     },
+  },
+}
+
+/** La misma zona del clima en Modo Calor. */
+export const CLIMA_HOT: Theme = {
+  atmosphere: { color: '#6b2c10', darkness: 0.1, weather: [{ kind: 'dust', rate: 14 }] },
+  palette: {
+    grass: '#c98f3f', blade: '#e0ac55', path: '#d9a561', pathDots: ['#c18c4b', '#ecc381'],
+    plaza: '#cf8a4c', plazaTiles: ['#c47f43', '#dc9b5c'], seam: '#a9652f',
+    mud: '#9a6a3c', water: '#2f8fa3', ripple: '#8fd8d4', shore: '#f0d59a', edge: '#ad7730',
+    flowers: ['#ffe08a', '#e8574f'], leaf: ['#7d6a2c', '#9c8436', '#bfa349'], fireflies: 0,
   },
 }

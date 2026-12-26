@@ -1,4 +1,4 @@
-import { BookOpen, Backpack, Map, Sparkles } from 'lucide-react'
+import { BookOpen, Backpack, Map, Snowflake, Sparkles, Sun } from 'lucide-react'
 import { motion } from 'motion/react'
 import { fill, lore } from '../data/lore'
 import { useGameStore } from '../store/gameStore'
@@ -9,6 +9,7 @@ export function Hud() {
   const fragments = useGameStore((s) => s.progress.fragments.length)
   const mamoncillos = useGameStore((s) => s.progress.mamoncillos)
   const activeBuffs = useGameStore((s) => s.activeBuffs)
+  const climate = useGameStore((s) => s.climate)
   const mission = useGameStore((s) => s.mission)
   const saveFailed = useGameStore((s) => s.saveFailed)
   const { togglePanel } = useGameStore.getState()
@@ -37,6 +38,13 @@ export function Hud() {
           </span>
         </div>
         {activeBuffs.map((id) => <p key={id} className="text-sm text-gold">{lore.buffs[id]}</p>)}
+        {climate && (
+          <p className="flex items-center gap-2 text-lg">
+            {climate === 'frio' ? <Snowflake aria-hidden="true" size={18} className="text-[#d6f1ff]" /> : <Sun aria-hidden="true" size={18} className="text-gold" />}
+            {climate === 'frio' ? lore.ui.cold : lore.ui.hot}
+            <kbd className="rounded bg-night/80 px-2 font-sans text-sm pointer-coarse:hidden">Q</kbd>
+          </p>
+        )}
         {mission && <p className="rounded-md bg-night/80 px-3 py-1 text-lg text-gold">{fill(lore.ui.mission, { ...mission })}</p>}
         {saveFailed && <p role="status" className="max-w-xs text-sm text-gold">{lore.ui.saveFailed}</p>}
       </div>

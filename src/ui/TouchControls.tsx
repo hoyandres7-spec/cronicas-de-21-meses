@@ -8,6 +8,7 @@ const RADIUS = 44
 /** Solo aparece en pantallas sin puntero preciso. */
 export function TouchControls() {
   const knob = useRef<HTMLSpanElement>(null)
+  const climate = useGameStore((s) => s.climate)
   const pointer = useRef<number | null>(null)
 
   const release = () => {
@@ -49,6 +50,7 @@ export function TouchControls() {
       </div>
       <div className="pointer-events-auto flex gap-3">
         <button type="button" className="game-button-quiet" onClick={() => useGameStore.getState().setPaused(true)}>{lore.ui.pause}</button>
+        {climate && <button type="button" className="game-button-quiet" onPointerDown={() => touch.pressed.add('climate')}>{lore.ui.changeClimate}</button>}
         <button type="button" className="game-button-quiet" onPointerDown={() => touch.pressed.add('dash')}>{lore.ui.dash}</button>
         <button type="button" className="game-button" onPointerDown={() => touch.pressed.add('interact')}>{lore.ui.interact}</button>
       </div>

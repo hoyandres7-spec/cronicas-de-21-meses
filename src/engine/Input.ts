@@ -43,7 +43,7 @@ export class Input {
   }
 
   wasPressed(action: Action): boolean {
-    if ((action === 'dash' || action === 'interact') && touch.pressed.has(action)) return true
+    if ((action === 'dash' || action === 'interact' || action === 'climate') && touch.pressed.has(action)) return true
     return KEYS[action].some((code) => this.pressed.has(code))
   }
 

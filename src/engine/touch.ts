@@ -1,7 +1,7 @@
 import type { Vec2 } from '../types/game'
 
 /** Mando táctil: la interfaz escribe aquí y `Input` lo lee en cada paso. */
-export const touch: { direction: Vec2; pressed: Set<'dash' | 'interact'> } = {
+export const touch: { direction: Vec2; pressed: Set<'dash' | 'interact' | 'climate'> } = {
   direction: { x: 0, y: 0 },
   pressed: new Set(),
 }

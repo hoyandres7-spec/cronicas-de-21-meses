@@ -3,7 +3,7 @@ import type { Size, Vec2 } from '../types/game'
 import { lore } from '../data/lore'
 import { createRules } from '../biomes/createRules'
 import type { BiomeRules } from '../biomes/rules'
-import { type Atmosphere, THEMES } from '../biomes/themes'
+import { type Theme, THEMES } from '../biomes/themes'
 import { useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import type { Input } from './Input'
@@ -32,9 +32,9 @@ export class MapScene implements Scene {
   readonly biome: BiomeId
   readonly particles = new Particles()
   private readonly map: TileMap
-  private readonly tiles: TileRenderer
+  private readonly tiles = new Map<Theme, TileRenderer>()
   private readonly lighting = new Lighting()
-  private readonly atmosphere: Atmosphere
+  private readonly baseTheme: Theme
   private readonly player: Player
   private readonly lamps: Vec2[]
   private readonly lampFeet: Vec2[]
@@ -55,8 +55,7 @@ export class MapScene implements Scene {
     const theme = THEMES[data.id]
     this.biome = data.id
     this.map = new TileMap(data)
-    this.tiles = new TileRenderer(this.map, theme.palette)
-    this.atmosphere = theme.atmosphere
+    this.baseTheme = theme
     this.world = this.map.size
     // Al volver de otra zona se aparece frente a su portal.
     const door = data.objects.find((o) => o.action?.type === 'travel' && o.action.to === from)
@@ -64,12 +63,16 @@ export class MapScene implements Scene {
       if (o.hidden && `revelado/${o.id}` in useGameStore.getState().progress.decisions) o.hidden = false
     }
     this.player = new Player(door ? { x: door.x, y: door.y + 1 } : data.spawn)
-    if (start) this.player.placeAt(start, this.map)
+    // El indicador de clima solo existe donde alguna regla lo activa.
+    useGameStore.getState().setClimate(null)
     this.rules = createRules(data.id, {
       player: this.player, map: this.map, particles: this.particles,
       hurt: (amount, at) => this.hurt(amount, at),
+      drain: (amount) => this.drain(amount),
       shake: (strength, seconds) => { this.pendingShake = { strength, seconds } },
     })
+    // Las reglas ya fijaron qué suelo es sólido.
+    if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     const { decisions } = useGameStore.getState().progress
     this.pickups = data.pickups.filter((p) => !(`hallazgo/${data.id}/${p.id}` in decisions))
@@ -79,6 +82,17 @@ export class MapScene implements Scene {
     this.fireflies = Array.from({ length: theme.palette.fireflies }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
     }))
+  }
+
+  private get theme(): Theme {
+    return this.rules?.theme?.() ?? this.baseTheme
+  }
+
+  private get renderer(): TileRenderer {
+    const { theme } = this
+    let renderer = this.tiles.get(theme)
+    if (!renderer) this.tiles.set(theme, renderer = new TileRenderer(this.map, theme.palette))
+    return renderer
   }
 
   get position(): Vec2 {
@@ -124,16 +138,17 @@ export class MapScene implements Scene {
     this.torchAngle += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt))
 
     if (input) this.searchClues(dt)
-    for (const { kind, rate } of this.atmosphere.weather) particles.ambient(kind, rate, dt, view, size)
+    for (const { kind, rate } of this.theme.atmosphere.weather) particles.ambient(kind, rate, dt, view, size)
     particles.update(dt)
   }
 
   render(ctx: CanvasRenderingContext2D, view: Vec2, size: Size): void {
     const { player } = this
     const { x, y } = player.feet
-    this.tiles.drawGround(ctx, view, size)
+    const { theme, renderer } = this
+    renderer.drawGround(ctx, view, size)
     this.rules?.drawGround?.(ctx)
-    this.tiles.drawSorted(ctx, view, size, [...(this.rules?.drawables?.() ?? []), {
+    renderer.drawSorted(ctx, view, size, [...(this.rules?.drawables?.() ?? []), {
       feet: y,
       draw: (c) => {
         c.save()
@@ -152,10 +167,10 @@ export class MapScene implements Scene {
       feet: (pickup.y + 0.7) * TILE,
       draw: (c: CanvasRenderingContext2D) => drawPickup(c, pickup.loot, (pickup.x + 0.5) * TILE, (pickup.y + 0.6) * TILE, this.time),
     }))])
-    this.tiles.drawUpper(ctx, view, size)
+    renderer.drawUpper(ctx, view, size)
     this.particles.render(ctx, false)
 
-    this.lighting.render(ctx, view, size, this.atmosphere, this.lights())
+    this.lighting.render(ctx, view, size, theme.atmosphere, this.lights())
     ctx.fillStyle = '#ffe6ae'
     for (const fly of this.fireflies) {
       if (this.flicker(fly) < 0.2) continue
@@ -182,13 +197,17 @@ export class MapScene implements Scene {
 
   private hurt(amount: number, from: Vec2): void {
     if (!this.player.knock(from)) return
-    const store = useGameStore.getState()
-    store.changeEnergy(-amount)
     this.pendingShake = { strength: 5, seconds: 0.3 }
     this.particles.emit('spark', this.player.feet.x, this.player.feet.y - 16, 10)
+    this.drain(amount)
+  }
+
+  private drain(amount: number): void {
+    const store = useGameStore.getState()
+    store.changeEnergy(-amount)
     if (useGameStore.getState().progress.energy > 0) return
-    // Sin energía se vuelve al inicio de la zona, sin perder progreso.
-    const { spawn } = this.map.data
+    // Sin energía se vuelve a la última entrada, sin perder progreso.
+    const spawn = this.rules?.checkpoint?.() ?? this.map.data.spawn
     this.player.placeAt({ x: (spawn.x + 0.5) * TILE, y: (spawn.y + 0.7) * TILE }, this.map)
     store.changeEnergy(60)
     store.notify(lore.ui.exhausted)

@@ -6,7 +6,7 @@ export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice'
 
 export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string }
 

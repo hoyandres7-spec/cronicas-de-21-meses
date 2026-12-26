@@ -43,7 +43,8 @@ export class Player {
   private interactLeft = 0
   private ghostTimer = 0
   private moving = false
-  private push: Vec2 = { x: 0, y: 0 }
+  /** Impulso externo que se desvanece solo (golpes, viento). */
+  push: Vec2 = { x: 0, y: 0 }
   private safeLeft = 0
 
   constructor(tile: Vec2) {
