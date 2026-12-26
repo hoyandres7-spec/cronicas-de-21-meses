@@ -1,5 +1,5 @@
 import { hash } from '../engine/random'
-import type { DecorationTile, GroundTile, MapObject, PropKind, TileMapData } from '../engine/TileMap'
+import type { DecorationTile, GroundTile, MapObject, Pickup, PropKind, TileMapData } from '../engine/TileMap'
 
 const COLS = 48
 const ROWS = 32
@@ -69,5 +69,13 @@ export function buildGarden(): TileMapData {
     }
   }
 
-  return { id: 'garden', cols: COLS, rows: ROWS, spawn: { x: GATE_COL, y: 22 }, ground, decoration, collision, objects }
+  const pickups: Pickup[] = [
+    { id: 'cafe', loot: { type: 'item', id: 'cafe' }, x: 13, y: 20 },
+    { id: 'pasta', loot: { type: 'item', id: 'pasta' }, x: 35, y: 20 },
+    ...[[26, 19], [22, 26], [8, 21], [40, 21], [24, 6]].map(([x = 0, y = 0], i): Pickup => ({
+      id: `m${i}`, loot: { type: 'mamoncillo' }, x, y,
+    })),
+  ]
+
+  return { id: 'garden', cols: COLS, rows: ROWS, spawn: { x: GATE_COL, y: 22 }, ground, decoration, collision, objects, pickups }
 }

@@ -34,6 +34,7 @@ export class Player {
   stride = 0
   time = 0
   speedMultiplier = 1
+  canDash = true
   ghosts: Ghost[] = []
   private velocity: Vec2 = { x: 0, y: 0 }
   private dashDirection: Vec2 = { x: 0, y: 1 }
@@ -86,7 +87,7 @@ export class Player {
     const wantsMove = direction.x !== 0 || direction.y !== 0
     if (intent.interact && !this.dashing) this.interactLeft = INTERACT_TIME
     if (wantsMove && !this.dashing && this.interactLeft === 0) this.turn(direction)
-    if (intent.dash && this.cooldown === 0) {
+    if (intent.dash && this.canDash && this.cooldown === 0) {
       this.dashDirection = wantsMove ? { ...direction } : { ...FACING_VECTOR[this.facing] }
       this.dashLeft = DASH_TIME
       this.cooldown = DASH_COOLDOWN

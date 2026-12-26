@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect } from 'react'
 import { lore } from '../data/lore'
 import { type Panel, useGameStore } from '../store/gameStore'
+import { Inventory } from './Inventory'
 import { FRAGMENT_TOTAL } from '../store/save'
 
 export function QuickPanel({ panel }: { panel: Panel }) {
@@ -22,21 +23,10 @@ export function QuickPanel({ panel }: { panel: Panel }) {
     >
       <div className="flex w-full max-w-lg flex-col gap-6">
         <h2 id="panel-title" className="font-story text-4xl">{panel === 'inventory' ? lore.ui.inventory : lore.ui.codex}</h2>
-        {panel === 'inventory' ? <Items /> : <Fragments />}
+        {panel === 'inventory' ? <Inventory /> : <Fragments />}
         <button type="button" autoFocus onClick={closePanel} className="game-button-quiet self-start">{lore.ui.close}</button>
       </div>
     </motion.section>
-  )
-}
-
-function Items() {
-  const inventory = useGameStore((s) => s.progress.inventory)
-  const items = Object.entries(inventory)
-  if (items.length === 0) return <p className="text-lg text-mist">{lore.ui.inventoryEmpty}</p>
-  return (
-    <ul className="grid grid-cols-2 gap-2 text-lg">
-      {items.map(([id, amount]) => <li key={id} className="flex justify-between bg-dusk px-4 py-3"><span>{id}</span><span>{amount}</span></li>)}
-    </ul>
   )
 }
 

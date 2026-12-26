@@ -10,7 +10,7 @@ const field = new TileMap({
   id: 'field', cols: SIDE, rows: SIDE, spawn: { x: 30, y: 30 },
   ground: Array.from({ length: cells }, () => 'grass' as const),
   decoration: Array.from({ length: cells }, () => 'none' as const),
-  collision: new Uint8Array(cells), objects: [],
+  collision: new Uint8Array(cells), objects: [], pickups: [],
 })
 
 const intent = (x = 0, y = 0, extra: Partial<PlayerIntent> = {}): PlayerIntent => {
@@ -60,6 +60,13 @@ describe('Player', () => {
     expect(p.dashCharge).toBe(1)
     p.update(STEP, field, intent(0, 0, { dash: true }))
     expect(p.dashing).toBe(true)
+  })
+
+  it('sin energía no hay dash', () => {
+    const p = new Player({ x: 30, y: 30 })
+    p.canDash = false
+    p.update(STEP, field, intent(1, 0, { dash: true }))
+    expect(p.dashing).toBe(false)
   })
 
   it('se detiene un momento al interactuar', () => {

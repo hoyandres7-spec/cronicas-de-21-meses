@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import { lore } from '../data/lore'
+import { fill, lore } from '../data/lore'
 import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
 import type { GameState } from '../types/game'
+import { type BuffId, buffs, isUseful, ITEM_RULES, type ItemId } from './items'
 import { FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
 
 const TRANSITIONS: Record<GameState, readonly GameState[]> = {
@@ -19,6 +20,8 @@ export function canTransition(from: GameState, to: GameState): boolean {
   return TRANSITIONS[from].includes(to)
 }
 
+export type Loot = { type: 'mamoncillo' } | { type: 'item'; id: ItemId } | { type: 'fragment'; id: number }
+
 export type Panel = 'inventory' | 'codex'
 
 interface GameStore {
@@ -26,6 +29,8 @@ interface GameStore {
   paused: boolean
   panel: Panel | null
   dialogue: { id: string; node: string } | null
+  notice: { key: number; text: string } | null
+  activeBuffs: BuffId[]
   shakeIntensity: number
   saveFailed: boolean
   progress: Progress
@@ -46,6 +51,11 @@ interface GameStore {
   changeItem: (id: string, amount: number) => boolean
   decide: (key: string, value: string) => void
   changeEnergy: (amount: number) => void
+  notify: (text: string) => void
+  /** Recoge un hallazgo del mapa; devuelve false si ya se había recogido. */
+  collect: (key: string, loot: Loot) => boolean
+  useItem: (id: ItemId) => boolean
+  tickBuffs: (dt: number) => void
   applyEffects: (effects: readonly Effect[] | undefined) => void
   startDialogue: (id: string) => boolean
   /** Avanza la conversación; si hay opciones exige un índice válido. */
@@ -69,6 +79,8 @@ export const useGameStore = create<GameStore>()((set, get) => {
     paused: false,
     panel: null,
     dialogue: null,
+    notice: null,
+    activeBuffs: [],
     shakeIntensity: 1,
     saveFailed: false,
     progress: newProgress(),
@@ -80,7 +92,8 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     begin: (progress = newProgress()) => {
       if (get().state === 'MENU') {
-        set({ state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
+        buffs.clear()
+        set({ activeBuffs: [], notice: null, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
       }
     },
     setPaused: (paused) => {
@@ -111,6 +124,34 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     decide: (key, value) => patch({ decisions: { ...get().progress.decisions, [key]: value } }),
     changeEnergy: (amount) => patch({ energy: clamp(get().progress.energy + amount, MAX_ENERGY) }),
+    notify: (text) => set({ notice: { key: (get().notice?.key ?? 0) + 1, text } }),
+    collect: (key, loot) => {
+      const flag = `hallazgo/${key}`
+      if (flag in get().progress.decisions) return false
+      get().decide(flag, 'si')
+      if (loot.type === 'mamoncillo') {
+        get().addMamoncillos(1)
+        get().notify(lore.ui.gotMamoncillo)
+      } else if (loot.type === 'item') {
+        get().changeItem(loot.id, 1)
+        get().notify(fill(lore.ui.gotItem, { name: lore.items[loot.id].name }))
+      } else get().collectFragment(loot.id)
+      return true
+    },
+    useItem: (id) => {
+      const { progress } = get()
+      if (!isUseful(id, progress.energy, MAX_ENERGY) || !get().changeItem(id, -1)) return false
+      const { energy, buff } = ITEM_RULES[id]
+      get().changeEnergy(energy)
+      if (buff) {
+        buffs.add(buff.id, buff.seconds)
+        set({ activeBuffs: buffs.list() })
+      }
+      return true
+    },
+    tickBuffs: (dt) => {
+      if (buffs.tick(dt)) set({ activeBuffs: buffs.list() })
+    },
     applyEffects: (effects = []) => {
       const s = get()
       for (const effect of effects) {

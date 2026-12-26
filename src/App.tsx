@@ -7,6 +7,7 @@ import { DialogueBox } from './ui/DialogueBox'
 import { GameCanvas } from './ui/GameCanvas'
 import { Hud } from './ui/Hud'
 import { MainMenu } from './ui/MainMenu'
+import { Notice } from './ui/Notice'
 import { PauseMenu } from './ui/PauseMenu'
 import { QuickPanel } from './ui/QuickPanel'
 import { TouchControls } from './ui/TouchControls'
@@ -43,6 +44,7 @@ export default function App() {
     <div className="relative h-dvh overflow-hidden bg-night text-moon">
       <GameCanvas />
       {state === 'EXPLORING' && <Hud />}
+      {state !== 'MENU' && <Notice />}
       {state === 'DIALOGUE' && <DialogueBox />}
       {active && (
         <>

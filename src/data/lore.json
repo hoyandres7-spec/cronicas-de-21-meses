@@ -26,7 +26,11 @@
     "locked": "sin encontrar",
     "close": "Cerrar",
     "saveFailed": "No se puede guardar la partida en este navegador.",
-    "continueHint": "E para seguir"
+    "continueHint": "E para seguir",
+    "use": "Usar",
+    "gotItem": "Encontraste: {name}",
+    "gotMamoncillo": "Un mamoncillo para el equipo",
+    "gotFragment": "Fragmento {id}: {name}"
   },
   "speakers": {
     "vanesa": {
@@ -137,5 +141,37 @@
         }
       }
     }
+  },
+  "items": {
+    "cafe": {
+      "name": "Taza de Café",
+      "description": "Frío o caliente, esa discusión sigue abierta.",
+      "effect": "Recupera 30 de energía y acelera el paso durante 20 segundos."
+    },
+    "helado": {
+      "name": "Helado",
+      "description": "Se derrite rápido. No es momento de ponerse filosófica.",
+      "effect": "Recupera 40 de energía y protege del calor durante 25 segundos."
+    },
+    "pasta": {
+      "name": "Plato de Pasta",
+      "description": "De las que se comen, no de las que recetan.",
+      "effect": "Recupera toda la energía."
+    },
+    "pasiflora": {
+      "name": "Gotas de Pasiflora",
+      "description": "Un remedio recomendado para cuando la cabeza no se apaga.",
+      "effect": "Calma el estrés y ralentiza los peligros durante 8 segundos."
+    },
+    "bolsa": {
+      "name": "Bolsa de Agua Caliente",
+      "description": "Quizá no la necesites. Pero qué bueno saber que está.",
+      "effect": "Protege de las ventiscas mientras la lleves contigo."
+    }
+  },
+  "buffs": {
+    "speed": "Paso ligero",
+    "heatproof": "Fresca contra el calor",
+    "calm": "En calma"
   }
 }

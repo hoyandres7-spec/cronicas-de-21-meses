@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ITEM_IDS } from '../store/items'
 
 const text = z.string().min(1)
 
@@ -7,7 +8,7 @@ export type Mood = (typeof MOODS)[number]
 
 export const effectSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('decide'), key: text, value: text }),
-  z.strictObject({ type: z.literal('item'), id: text, amount: z.number().int() }),
+  z.strictObject({ type: z.literal('item'), id: z.enum(ITEM_IDS), amount: z.number().int() }),
   z.strictObject({ type: z.literal('energy'), amount: z.number() }),
   z.strictObject({ type: z.literal('mamoncillos'), amount: z.number().int() }),
   z.strictObject({ type: z.literal('fragment'), id: z.number().int().min(1).max(21) }),

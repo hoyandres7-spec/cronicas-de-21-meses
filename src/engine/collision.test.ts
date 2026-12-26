@@ -11,7 +11,7 @@ function fromRows(rows: string[]): TileMap {
     ground: Array.from(cells, () => 'grass' as const),
     decoration: Array.from(cells, () => 'none' as const),
     collision: Uint8Array.from(cells, (c) => (c === '#' ? 1 : 0)),
-    objects: [],
+    objects: [], pickups: [],
   })
 }
 
@@ -93,6 +93,11 @@ describe('mapa del jardín', () => {
     for (const o of map.data.objects.filter((o) => o.kind === 'arch')) {
       expect(area.has(map.index(o.x, o.y)), o.id).toBe(true)
     }
+  })
+
+  it('permite llegar a todos los hallazgos', () => {
+    const area = reachable(map, map.data.spawn)
+    for (const p of map.data.pickups) expect(area.has(map.index(p.x, p.y)), p.id).toBe(true)
   })
 
   it('rechaza capas de tamaño distinto', () => {

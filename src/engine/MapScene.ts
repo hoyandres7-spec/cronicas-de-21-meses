@@ -1,16 +1,20 @@
 import type { Size, Vec2 } from '../types/game'
 import { useGameStore } from '../store/gameStore'
+import { buffs } from '../store/items'
 import type { Input } from './Input'
 import { Lighting, type Light } from './Lighting'
 import { Particles, type ParticleKind } from './Particles'
 import { type Facing, GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
 import type { Scene } from './Scene'
-import { type MapObject, TILE, TileMap, type TileMapData } from './TileMap'
+import { drawPickup } from './pickupSprites'
+import { type MapObject, type Pickup, TILE, TileMap, type TileMapData } from './TileMap'
 import { TileRenderer } from './TileRenderer'
 import { drawShadow, drawVanesa } from './vanesaSprite'
 
 const STILL = { direction: { x: 0, y: 0 }, dash: false, interact: false }
+const DASH_COST = 3
+const REST_ENERGY = 30
 const FACING_ANGLE: Record<Facing, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }
 const WARM = '255,168,72'
 
@@ -39,8 +43,10 @@ export class MapScene implements Scene {
   private readonly lamps: Vec2[]
   private readonly lampFeet: Vec2[]
   private readonly fireflies: Firefly[]
+  private pickups: Pickup[]
   private torchAngle = Math.PI / 2
   private time = 0
+  private restTimer = 0
 
   constructor(data: TileMapData, start: Vec2 | null = null, atmosphere: Atmosphere = NIGHT) {
     this.map = new TileMap(data)
@@ -50,6 +56,8 @@ export class MapScene implements Scene {
     this.player = new Player(data.spawn)
     if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
+    const { decisions } = useGameStore.getState().progress
+    this.pickups = data.pickups.filter((p) => !(`hallazgo/${data.id}/${p.id}` in decisions))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
     this.fireflies = Array.from({ length: 60 }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
@@ -68,6 +76,14 @@ export class MapScene implements Scene {
   update(dt: number, input: Input | null, view: Vec2, size: Size): void {
     this.time += dt
     const { player, particles } = this
+    const store = useGameStore.getState()
+    if (input) {
+      store.tickBuffs(dt)
+      // El descanso solo devuelve un mínimo: para más, hay que comer algo rico.
+      if (store.progress.energy < REST_ENERGY) this.rest(dt)
+    }
+    player.speedMultiplier = buffs.has('speed') ? 1.4 : 1
+    player.canDash = store.progress.energy >= DASH_COST
     const wasDashing = player.dashing
     player.update(dt, this.map, input ? {
       direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
@@ -76,7 +92,11 @@ export class MapScene implements Scene {
       const target = this.nearby()
       if (target?.dialogue) useGameStore.getState().startDialogue(target.dialogue)
     }
-    if (player.dashing && !wasDashing) particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
+    if (player.dashing && !wasDashing) {
+      particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
+      store.changeEnergy(-DASH_COST)
+    }
+    if (input) this.gather()
 
     // La linterna gira por el camino más corto hacia donde mira Vanesa.
     const turn = FACING_ANGLE[player.facing] - this.torchAngle
@@ -102,7 +122,10 @@ export class MapScene implements Scene {
         drawShadow(c, x, y, this.lampFeet)
         drawVanesa(c, x, y, player)
       },
-    }])
+    }, ...this.pickups.map((pickup) => ({
+      feet: (pickup.y + 0.7) * TILE,
+      draw: (c: CanvasRenderingContext2D) => drawPickup(c, pickup.loot, (pickup.x + 0.5) * TILE, (pickup.y + 0.6) * TILE, this.time),
+    }))])
     this.tiles.drawUpper(ctx, view, size)
     this.particles.render(ctx, false)
 
@@ -114,6 +137,25 @@ export class MapScene implements Scene {
       ctx.fillRect(Math.round(at.x), Math.round(at.y), 2, 2)
     }
     this.particles.render(ctx, true)
+  }
+
+  private rest(dt: number): void {
+    this.restTimer += dt
+    if (this.restTimer < 1) return
+    this.restTimer = 0
+    useGameStore.getState().changeEnergy(3)
+  }
+
+  private gather(): void {
+    const { x, y } = this.player.feet
+    this.pickups = this.pickups.filter((pickup) => {
+      const px = (pickup.x + 0.5) * TILE
+      const py = (pickup.y + 0.6) * TILE
+      if (Math.hypot(px - x, py - y) > 20) return true
+      useGameStore.getState().collect(`${this.map.data.id}/${pickup.id}`, pickup.loot)
+      this.particles.emit('glint', px, py - 6, 10)
+      return false
+    })
   }
 
   /** Objeto interactivo más cercano al alcance de la mano. */
@@ -144,6 +186,7 @@ export class MapScene implements Scene {
       ...this.lamps.map((lamp, i) => ({
         ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
       })),
+      ...this.pickups.map((p) => ({ x: (p.x + 0.5) * TILE, y: (p.y + 0.4) * TILE, radius: 26, tint: '255,214,130', intensity: 0.7, glow: 0.1 })),
       ...this.fireflies.map((fly) => ({ ...this.flyPosition(fly), radius: 20, tint: '255,226,140', intensity: this.flicker(fly) * 0.6 })),
     ]
   }

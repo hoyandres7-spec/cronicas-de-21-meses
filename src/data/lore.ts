@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { dialogueSchema } from '../dialogue/schema'
+import { BUFF_IDS, ITEM_IDS } from '../store/items'
 import raw from './lore.json'
 
 const text = z.string().min(1)
@@ -33,7 +34,13 @@ export const loreSchema = z.strictObject({
     close: text,
     saveFailed: text,
     continueHint: text,
+    use: text,
+    gotItem: text,
+    gotMamoncillo: text,
+    gotFragment: text,
   }),
+  items: z.record(z.enum(ITEM_IDS), z.strictObject({ name: text, description: text, effect: text })),
+  buffs: z.record(z.enum(BUFF_IDS), text),
   speakers: z.record(text, z.strictObject({ name: text, pitch: z.number().positive() })),
   dialogues: z.record(text, dialogueSchema),
 }).superRefine((data, ctx) => {
@@ -46,3 +53,7 @@ export const loreSchema = z.strictObject({
 
 export type Lore = z.infer<typeof loreSchema>
 export const lore: Lore = loreSchema.parse(raw)
+
+/** Sustituye `{clave}` en un texto de la interfaz. */
+export const fill = (template: string, values: Record<string, string | number>): string =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => String(values[key] ?? whole))

@@ -8,6 +8,7 @@ export function Hud() {
   const energy = useGameStore((s) => s.progress.energy)
   const fragments = useGameStore((s) => s.progress.fragments.length)
   const mamoncillos = useGameStore((s) => s.progress.mamoncillos)
+  const activeBuffs = useGameStore((s) => s.activeBuffs)
   const saveFailed = useGameStore((s) => s.saveFailed)
   const { togglePanel } = useGameStore.getState()
   return (
@@ -34,6 +35,7 @@ export function Hud() {
             {mamoncillos}
           </span>
         </div>
+        {activeBuffs.map((id) => <p key={id} className="text-sm text-gold">{lore.buffs[id]}</p>)}
         {saveFailed && <p role="status" className="max-w-xs text-sm text-gold">{lore.ui.saveFailed}</p>}
       </div>
       <nav className="pointer-events-auto flex gap-2">

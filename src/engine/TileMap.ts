@@ -1,3 +1,4 @@
+import type { Loot } from '../store/gameStore'
 import type { Rect, Size, Vec2 } from '../types/game'
 
 export const TILE = 32
@@ -16,6 +17,12 @@ export interface MapObject {
   dialogue?: string
 }
 
+/** Hallazgo que se recoge al tocarlo. */
+export interface Pickup extends Vec2 {
+  id: string
+  loot: Loot
+}
+
 export interface TileMapData {
   id: string
   cols: number
@@ -26,6 +33,7 @@ export interface TileMapData {
   /** 1 = sólido. */
   collision: Uint8Array
   objects: MapObject[]
+  pickups: Pickup[]
 }
 
 /** Consultas espaciales sobre un mapa; lo que queda fuera es sólido. */
