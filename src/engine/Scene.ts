@@ -1,3 +1,4 @@
+import type { BiomeId } from '../store/save'
 import type { Size, Vec2 } from '../types/game'
 import type { Input } from './Input'
 import type { Particles } from './Particles'
@@ -6,6 +7,7 @@ export interface Scene {
   readonly world: Size
   /** Punto que sigue la cámara. */
   readonly focus: Vec2
+  readonly biome: BiomeId
   /** Posición que se guarda en la partida. */
   readonly position: Vec2
   readonly particles: Particles

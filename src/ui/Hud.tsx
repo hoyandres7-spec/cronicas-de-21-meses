@@ -1,4 +1,4 @@
-import { BookOpen, Backpack, Sparkles } from 'lucide-react'
+import { BookOpen, Backpack, Map, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 import { lore } from '../data/lore'
 import { useGameStore } from '../store/gameStore'
@@ -44,6 +44,9 @@ export function Hud() {
         </button>
         <button type="button" className="hud-button" title={`${lore.ui.codex} (C)`} aria-label={lore.ui.codex} onClick={() => togglePanel('codex')}>
           <BookOpen aria-hidden="true" size={20} />
+        </button>
+        <button type="button" className="hud-button" title={`${lore.ui.map} (M)`} aria-label={lore.ui.map} onClick={() => togglePanel('map')}>
+          <Map aria-hidden="true" size={20} />
         </button>
       </nav>
     </div>

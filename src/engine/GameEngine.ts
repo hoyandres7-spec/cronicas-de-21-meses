@@ -1,4 +1,4 @@
-import { buildGarden } from '../biomes/garden'
+import { buildBiome } from '../biomes'
 import { Autosave } from '../store/autosave'
 import { useGameStore, worldActive } from '../store/gameStore'
 import { Camera } from './Camera'
@@ -15,8 +15,11 @@ export class GameEngine {
   private readonly clock = new FixedStep()
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   private readonly input = new Input(() => worldActive(useGameStore.getState()))
-  private scene: Scene = new MapScene(buildGarden())
-  private readonly autosave = new Autosave(() => this.scene.position)
+  private scene: Scene = new MapScene(buildBiome('campus'))
+  private readonly autosave = new Autosave(() => {
+    const { biome } = useGameStore.getState().progress
+    return this.scene.biome === biome ? this.scene.position : null
+  })
   private session = useGameStore.getState().session
   private frame: number | null = null
   private last = 0
@@ -75,9 +78,9 @@ export class GameEngine {
     this.last = now
     const store = useGameStore.getState()
     const { state, shakeIntensity, session, progress } = store
-    if (session !== this.session) {
+    if (session !== this.session || (state !== 'MENU' && progress.biome !== this.scene.biome)) {
       this.session = session
-      this.setScene(new MapScene(buildGarden(), progress.position))
+      this.setScene(new MapScene(buildBiome(progress.biome), progress.position, store.transit?.from ?? null))
     }
     const active = worldActive(store)
     this.camera.shakeScale = this.reducedMotion.matches ? 0 : shakeIntensity

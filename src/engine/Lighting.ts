@@ -69,7 +69,9 @@ export class Lighting {
     target.imageSmoothingEnabled = true
     target.drawImage(this.layer, view.x, view.y, w / RESOLUTION, h / RESOLUTION)
     target.globalCompositeOperation = 'lighter'
-    for (const light of visible) this.stamp(target, light, light.tint, light.intensity * (light.glow ?? 0.3))
+    // De día las luces apenas tiñen la escena.
+    const daylight = Math.min(1, ambient.darkness / 0.5)
+    for (const light of visible) this.stamp(target, light, light.tint, light.intensity * (light.glow ?? 0.3) * daylight)
     target.restore()
   }
 

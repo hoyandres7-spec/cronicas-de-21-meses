@@ -7,10 +7,10 @@ const EVERY_SECONDS = 5
 /** Guarda la partida cada pocos segundos, al salir y cuando cambia el progreso. */
 export class Autosave {
   private elapsed = 0
-  private readonly position: () => Vec2
+  private readonly position: () => Vec2 | null
   private unsubscribe: (() => void) | null = null
 
-  constructor(position: () => Vec2) {
+  constructor(position: () => Vec2 | null) {
     this.position = position
   }
 
@@ -41,7 +41,8 @@ export class Autosave {
     if (state === 'MENU') return
     const { progress, setSaveFailed } = useGameStore.getState()
     // Se escribe en el propio objeto: posición y tiempo no deben redibujar React.
-    progress.position = { ...this.position() }
+    const position = this.position()
+    progress.position = position && { ...position }
     progress.playSeconds += this.elapsed
     this.elapsed = 0
     setSaveFailed(!writeSave(window.localStorage, progress))

@@ -7,7 +7,7 @@ import { stickDirection } from './touch'
 const SIDE = 60
 const cells = SIDE * SIDE
 const field = new TileMap({
-  id: 'field', cols: SIDE, rows: SIDE, spawn: { x: 30, y: 30 },
+  id: 'campus', cols: SIDE, rows: SIDE, spawn: { x: 30, y: 30 },
   ground: Array.from({ length: cells }, () => 'grass' as const),
   decoration: Array.from({ length: cells }, () => 'none' as const),
   collision: new Uint8Array(cells), objects: [], pickups: [],

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { dialogueSchema } from '../dialogue/schema'
 import { puzzleSchema } from '../puzzles/schema'
 import { BUFF_IDS, ITEM_IDS } from '../store/items'
+import { BIOMES } from '../store/save'
 import { fragmentsSchema } from './fragments'
 import raw from './lore.json'
 
@@ -41,6 +42,13 @@ export const loreSchema = z.strictObject({
     saveFailed: text,
     continueHint: text,
     use: text,
+    map: text,
+    unknownZone: text,
+    unknownHint: text,
+    missingFragments: text,
+    missingMamoncillos: text,
+    travel: text,
+    sealed: text,
     check: text,
     leave: text,
     previous: text,
@@ -54,6 +62,7 @@ export const loreSchema = z.strictObject({
     gotFragment: text,
   }),
   items: z.record(z.enum(ITEM_IDS), z.strictObject({ name: text, description: text, effect: text })),
+  biomes: z.record(z.enum(BIOMES), z.strictObject({ name: text, subtitle: text })),
   constellation: z.array(text).length(3),
   fragments: fragmentsSchema,
   buffs: z.record(z.enum(BUFF_IDS), text),

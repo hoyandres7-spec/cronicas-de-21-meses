@@ -4,7 +4,7 @@ import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
 import type { GameState } from '../types/game'
 import { type BuffId, buffs, isUseful, ITEM_RULES, type ItemId } from './items'
-import { FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
+import { type BiomeId, FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
 
 const TRANSITIONS: Record<GameState, readonly GameState[]> = {
   MENU: ['EXPLORING'],
@@ -22,7 +22,7 @@ export function canTransition(from: GameState, to: GameState): boolean {
 
 export type Loot = { type: 'mamoncillo' } | { type: 'item'; id: ItemId } | { type: 'fragment'; id: number }
 
-export type Panel = 'inventory' | 'codex'
+export type Panel = 'inventory' | 'codex' | 'map'
 
 interface GameStore {
   state: GameState
@@ -30,6 +30,9 @@ interface GameStore {
   panel: Panel | null
   dialogue: { id: string; node: string } | null
   puzzle: string | null
+  /** Viaje en curso; `arrived` indica que la zona ya cambió. */
+  transit: { from: BiomeId; to: BiomeId; arrived: boolean } | null
+  showTitle: boolean
   notice: { key: number; text: string } | null
   activeBuffs: BuffId[]
   shakeIntensity: number
@@ -58,6 +61,10 @@ interface GameStore {
   useItem: (id: ItemId) => boolean
   tickBuffs: (dt: number) => void
   applyEffects: (effects: readonly Effect[] | undefined) => void
+  /** Inicia un viaje. `needs` es la decisión que abre el portal. */
+  travel: (to: BiomeId, needs?: string) => boolean
+  arrive: () => void
+  endTransit: () => void
   startDialogue: (id: string) => boolean
   /** Abre un acertijo pendiente; si ya se resolvió, avisa. */
   startPuzzle: (id: string) => boolean
@@ -70,8 +77,8 @@ interface GameStore {
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 
 /** El mundo solo avanza al explorar, sin pausa ni paneles abiertos. */
-export const worldActive = (s: Pick<GameStore, 'state' | 'paused' | 'panel'>): boolean =>
-  s.state === 'EXPLORING' && !s.paused && s.panel === null
+export const worldActive = (s: Pick<GameStore, 'state' | 'paused' | 'panel' | 'transit'>): boolean =>
+  s.state === 'EXPLORING' && !s.paused && s.panel === null && s.transit === null
 
 export const useGameStore = create<GameStore>()((set, get) => {
   const enterNode = (id: string, node: string) => {
@@ -85,6 +92,8 @@ export const useGameStore = create<GameStore>()((set, get) => {
     panel: null,
     dialogue: null,
     puzzle: null,
+    transit: null,
+    showTitle: false,
     notice: null,
     activeBuffs: [],
     shakeIntensity: 1,
@@ -93,20 +102,20 @@ export const useGameStore = create<GameStore>()((set, get) => {
     session: 0,
     transition: (to) => {
       if (!canTransition(get().state, to)) return false
-      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null })
+      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null, transit: null })
       return true
     },
     begin: (progress = newProgress()) => {
       if (get().state === 'MENU') {
         buffs.clear()
-        set({ activeBuffs: [], notice: null, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
+        set({ activeBuffs: [], notice: null, transit: null, showTitle: true, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
       }
     },
     setPaused: (paused) => {
       if (get().state !== 'MENU' && get().paused !== paused) set({ paused, panel: null })
     },
     togglePanel: (panel) => {
-      if (get().state !== 'EXPLORING' || get().paused) return
+      if (get().state !== 'EXPLORING' || get().paused || get().transit) return
       set({ panel: get().panel === panel ? null : panel })
     },
     closePanel: () => set({ panel: null }),
@@ -169,6 +178,29 @@ export const useGameStore = create<GameStore>()((set, get) => {
         else s.collectFragment(effect.id)
       }
     },
+    travel: (to, needs) => {
+      const { state, transit, progress } = get()
+      if (state !== 'EXPLORING' || transit || to === progress.biome) return false
+      if (needs !== undefined && !(needs in progress.decisions)) {
+        get().notify(lore.ui.sealed)
+        return false
+      }
+      set({ transit: { from: progress.biome, to, arrived: false }, panel: null })
+      return true
+    },
+    arrive: () => {
+      const { transit, progress } = get()
+      if (!transit || transit.arrived) return
+      set({
+        transit: { ...transit, arrived: true },
+        showTitle: true,
+        progress: {
+          ...progress, biome: transit.to, position: null,
+          decisions: { ...progress.decisions, [`visita/${transit.from}`]: 'si', [`visita/${transit.to}`]: 'si' },
+        },
+      })
+    },
+    endTransit: () => set({ transit: null }),
     startPuzzle: (id) => {
       if (!(id in lore.puzzles)) return false
       if (`acertijo/${id}` in get().progress.decisions) {

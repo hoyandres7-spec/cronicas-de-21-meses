@@ -1,13 +1,14 @@
 import type { Loot } from '../store/gameStore'
+import type { BiomeId } from '../store/save'
 import type { Rect, Size, Vec2 } from '../types/game'
 
 export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal'
 
-export type MapAction = { type: 'dialogue' | 'puzzle'; id: string }
+export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string }
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
@@ -28,7 +29,7 @@ export interface Pickup extends Vec2 {
 }
 
 export interface TileMapData {
-  id: string
+  id: BiomeId
   cols: number
   rows: number
   spawn: Vec2

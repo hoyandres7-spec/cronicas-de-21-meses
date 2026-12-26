@@ -1,9 +1,11 @@
+import type { BiomeId } from '../store/save'
 import type { Size, Vec2 } from '../types/game'
+import { type Atmosphere, THEMES } from '../biomes/themes'
 import { useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import type { Input } from './Input'
 import { Lighting, type Light } from './Lighting'
-import { Particles, type ParticleKind } from './Particles'
+import { Particles } from './Particles'
 import { type Facing, GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
 import type { Scene } from './Scene'
@@ -18,22 +20,12 @@ const REST_ENERGY = 30
 const FACING_ANGLE: Record<Facing, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }
 const WARM = '255,168,72'
 
-export interface Atmosphere {
-  color: string
-  /** Opacidad de la oscuridad, de 0 a 1. */
-  darkness: number
-  weather: { kind: ParticleKind; rate: number }[]
-}
-
-const NIGHT: Atmosphere = {
-  color: '#080c20', darkness: 0.64, weather: [{ kind: 'dust', rate: 5 }, { kind: 'petal', rate: 4 }],
-}
-
 interface Firefly { x: number; y: number; phase: number }
 
 /** Exploración de un tilemap con Vanesa. */
 export class MapScene implements Scene {
   readonly world: Size
+  readonly biome: BiomeId
   readonly particles = new Particles()
   private readonly map: TileMap
   private readonly tiles: TileRenderer
@@ -42,6 +34,7 @@ export class MapScene implements Scene {
   private readonly player: Player
   private readonly lamps: Vec2[]
   private readonly lampFeet: Vec2[]
+  private readonly portals: Vec2[]
   private readonly fireflies: Firefly[]
   private pickups: Pickup[]
   private torchAngle = Math.PI / 2
@@ -49,18 +42,23 @@ export class MapScene implements Scene {
   private restTimer = 0
   private seenDecisions: Readonly<Record<string, string>> | null = null
 
-  constructor(data: TileMapData, start: Vec2 | null = null, atmosphere: Atmosphere = NIGHT) {
+  constructor(data: TileMapData, start: Vec2 | null = null, from: BiomeId | null = null) {
+    const theme = THEMES[data.id]
+    this.biome = data.id
     this.map = new TileMap(data)
-    this.tiles = new TileRenderer(this.map)
-    this.atmosphere = atmosphere
+    this.tiles = new TileRenderer(this.map, theme.palette)
+    this.atmosphere = theme.atmosphere
     this.world = this.map.size
-    this.player = new Player(data.spawn)
+    // Al volver de otra zona se aparece frente a su portal.
+    const door = data.objects.find((o) => o.action?.type === 'travel' && o.action.to === from)
+    this.player = new Player(door ? { x: door.x, y: door.y + 1 } : data.spawn)
     if (start) this.player.placeAt(start, this.map)
     this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     const { decisions } = useGameStore.getState().progress
     this.pickups = data.pickups.filter((p) => !(`hallazgo/${data.id}/${p.id}` in decisions))
+    this.portals = data.objects.filter((o) => o.kind === 'portal').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE + 10 }))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
-    this.fireflies = Array.from({ length: 60 }, (_, i) => ({
+    this.fireflies = Array.from({ length: theme.palette.fireflies }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
     }))
   }
@@ -91,9 +89,10 @@ export class MapScene implements Scene {
       direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
     } : STILL)
     if (input?.wasPressed('interact')) {
-      const target = this.nearby()
-      if (target?.action?.type === 'dialogue') store.startDialogue(target.action.id)
-      else if (target?.action) store.startPuzzle(target.action.id)
+      const action = this.nearby()?.action
+      if (action?.type === 'travel') store.travel(action.to, action.needs)
+      else if (action?.type === 'dialogue') store.startDialogue(action.id)
+      else if (action) store.startPuzzle(action.id)
     }
     if (player.dashing && !wasDashing) {
       particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
@@ -193,7 +192,7 @@ export class MapScene implements Scene {
   }
 
   private drawHint(ctx: CanvasRenderingContext2D, target: MapObject): void {
-    const tall = target.kind === 'machine' ? 58 : 46
+    const tall = target.kind === 'portal' ? 68 : target.kind === 'machine' ? 58 : 46
     const x = Math.round((target.x + 0.5) * TILE)
     const y = Math.round((target.y + 1) * TILE - tall + Math.sin(this.time * 4) * 2)
     ctx.fillStyle = '#f3f0ff'
@@ -217,6 +216,7 @@ export class MapScene implements Scene {
       ...this.lamps.map((lamp, i) => ({
         ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
       })),
+      ...this.portals.map((p) => ({ ...p, radius: 88 + Math.sin(this.time * 2) * 4, tint: '255,170,120', intensity: 0.9 })),
       ...this.pickups.map((p) => ({ x: (p.x + 0.5) * TILE, y: (p.y + 0.4) * TILE, radius: 26, tint: '255,214,130', intensity: 0.7, glow: 0.1 })),
       ...this.fireflies.map((fly) => ({ ...this.flyPosition(fly), radius: 20, tint: '255,226,140', intensity: this.flicker(fly) * 0.6 })),
     ]

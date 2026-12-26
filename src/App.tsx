@@ -12,6 +12,7 @@ import { PauseMenu } from './ui/PauseMenu'
 import { PuzzleScreen } from './ui/PuzzleScreen'
 import { QuickPanel } from './ui/QuickPanel'
 import { TouchControls } from './ui/TouchControls'
+import { Transit } from './ui/Transit'
 
 function onKey(event: KeyboardEvent): void {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
@@ -22,6 +23,7 @@ function onKey(event: KeyboardEvent): void {
     else store.setPaused(!store.paused)
   } else if (event.code === 'KeyI') store.togglePanel('inventory')
   else if (event.code === 'KeyC') store.togglePanel('codex')
+  else if (event.code === 'KeyM') store.togglePanel('map')
 }
 
 export default function App() {
@@ -46,12 +48,13 @@ export default function App() {
     <div className="relative h-dvh overflow-hidden bg-night text-moon">
       <GameCanvas />
       {state === 'EXPLORING' && <Hud />}
+      {state !== 'MENU' && <Transit />}
       {state !== 'MENU' && <Notice />}
       {state === 'PUZZLE' && <PuzzleScreen />}
       {state === 'DIALOGUE' && <DialogueBox />}
       {active && (
         <>
-          <p className="absolute right-4 bottom-4 text-sm text-mist pointer-coarse:hidden">{lore.ui.controls}</p>
+          <p className="absolute right-4 bottom-4 text-sm whitespace-pre text-shadow-hud pointer-coarse:hidden">{lore.ui.controls}</p>
           <TouchControls />
         </>
       )}

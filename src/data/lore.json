@@ -10,7 +10,7 @@
     "dash": "Impulso",
     "interact": "Interactuar",
     "shake": "Vibración de cámara",
-    "controls": "WASD o flechas para caminar, Shift para impulso, E para interactuar, Esc para pausar",
+    "controls": "WASD o flechas: caminar   Shift: impulso   E: interactuar   I, C, M: menús   Esc: pausa",
     "canvasLabel": "Mundo del juego",
     "newGame": "Nueva partida",
     "overwrite": "Ya hay una partida guardada. Si empiezas otra, la reemplazará.",
@@ -42,7 +42,14 @@
     "moveUp": "Subir",
     "moveDown": "Bajar",
     "lamp": "Farol",
-    "alreadySolved": "Este acertijo ya está resuelto."
+    "alreadySolved": "Este acertijo ya está resuelto.",
+    "map": "Mapa del mundo",
+    "unknownZone": "Zona sin descubrir",
+    "unknownHint": "El camino hasta aquí todavía está apagado.",
+    "missingFragments": "Fragmentos por encontrar",
+    "missingMamoncillos": "Mamoncillos por encontrar",
+    "travel": "Viajar aquí",
+    "sealed": "El portal sigue sellado. Falta algo en esta zona."
   },
   "speakers": {
     "vanesa": {
@@ -438,6 +445,28 @@
           "value": "abierta"
         }
       ]
+    }
+  },
+  "biomes": {
+    "campus": {
+      "name": "El Campus del Origen",
+      "subtitle": "Donde todo parecía una coincidencia"
+    },
+    "fruteria": {
+      "name": "La Ruta de la Frutería",
+      "subtitle": "Entre Palmira y Llanogrande, con hambre"
+    },
+    "clima": {
+      "name": "La Dimensión del Clima Bipolar",
+      "subtitle": "Lleva abrigo. O no"
+    },
+    "cine": {
+      "name": "El Cine de las Notas",
+      "subtitle": "Función única, dos butacas"
+    },
+    "santuario": {
+      "name": "El Santuario de los 21 Meses",
+      "subtitle": "Aquí se guardan las luces"
     }
   }
 }

@@ -1,13 +1,10 @@
 import type { Size, Vec2 } from '../types/game'
+import type { Palette } from '../biomes/themes'
 import { ellipse, makeCanvas } from './canvas'
 import { hash } from './random'
 import { type GroundTile, type MapObject, TILE, type TileMap } from './TileMap'
 
 const CHUNK = 16
-
-const GROUND: Record<GroundTile, string> = {
-  grass: '#1b3040', path: '#3a4056', plaza: '#434a66', water: '#17405c',
-}
 
 /** Objeto que se ordena por la Y de sus pies. */
 export interface Drawable {
@@ -18,10 +15,12 @@ export interface Drawable {
 /** Dibuja las capas de un mapa. El suelo se prerenderiza por bloques. */
 export class TileRenderer {
   private readonly map: TileMap
+  private readonly palette: Palette
   private readonly chunks = new Map<number, HTMLCanvasElement>()
 
-  constructor(map: TileMap) {
+  constructor(map: TileMap, palette: Palette) {
     this.map = map
+    this.palette = palette
   }
 
   /** Suelo y decoración, solo en los bloques visibles. */
@@ -41,7 +40,7 @@ export class TileRenderer {
     const items: Drawable[] = [...actors]
     for (const object of this.visible(view, size)) {
       if (object.kind === 'arch') continue
-      items.push({ feet: (object.y + 1) * TILE, draw: (c) => drawProp(c, object) })
+      items.push({ feet: (object.y + 1) * TILE, draw: (c) => drawProp(c, object, this.palette) })
     }
     items.sort((a, b) => a.feet - b.feet)
     for (const item of items) item.draw(ctx)
@@ -82,36 +81,37 @@ export class TileRenderer {
     const x = col * TILE
     const y = row * TILE
     const tile = this.groundAt(col, row)
-    ctx.fillStyle = GROUND[tile]
+    const { palette } = this
+    ctx.fillStyle = palette[tile]
     ctx.fillRect(x, y, TILE, TILE)
     const dot = (i: number) => [
       x + Math.floor(hash(col * 9 + i, row) * (TILE - 4)), y + Math.floor(hash(col, row * 9 + i) * (TILE - 4)),
     ] as const
 
     if (tile === 'grass') {
-      ctx.fillStyle = '#27434e'
+      ctx.fillStyle = palette.blade
       for (let i = 0; i < 5; i++) ctx.fillRect(...dot(i), 1, 3)
     } else if (tile === 'path') {
       for (let i = 0; i < 5; i++) {
         const [px, py] = dot(i)
-        ctx.fillStyle = i % 2 ? '#484f69' : '#31374b'
+        ctx.fillStyle = palette.pathDots[i % 2 ? 1 : 0]
         ctx.fillRect(px, py, 4, 2)
       }
     } else if (tile === 'plaza') {
-      ctx.fillStyle = hash(col, row) > 0.5 ? '#485070' : '#3f4661'
+      ctx.fillStyle = palette.plazaTiles[hash(col, row) > 0.5 ? 1 : 0]
       ctx.fillRect(x + 1, y + 1, 15, 14)
       ctx.fillRect(x + 17, y + 17, 14, 14)
-      ctx.fillStyle = '#353b54'
+      ctx.fillStyle = palette.seam
       ctx.fillRect(x, y + 15, TILE, 1)
       ctx.fillRect(x + 16, y, 1, TILE)
     } else {
-      ctx.fillStyle = '#2f6a86'
+      ctx.fillStyle = palette.ripple
       for (let i = 0; i < 2; i++) ctx.fillRect(...dot(i), 9, 1)
     }
 
     // Orilla irregular donde el césped se encuentra con otro suelo.
     if (tile !== 'grass') {
-      ctx.fillStyle = tile === 'water' ? '#5d8d8f' : '#223a47'
+      ctx.fillStyle = tile === 'water' ? palette.shore : palette.edge
       for (let i = 0; i < TILE; i += 4) {
         const depth = 2 + Math.floor(hash(x + i, y) * 4)
         if (this.groundAt(col, row - 1) === 'grass') ctx.fillRect(x + i, y, 4, depth)
@@ -125,27 +125,27 @@ export class TileRenderer {
     if (decoration === 'flowers') {
       for (let i = 0; i < 4; i++) {
         const [px, py] = dot(i + 20)
-        ctx.fillStyle = '#35605a'
+        ctx.fillStyle = palette.leaf[2]
         ctx.fillRect(px, py + 2, 1, 4)
-        ctx.fillStyle = hash(col + i, row) > 0.5 ? '#e59a8b' : '#b7c2ec'
+        ctx.fillStyle = palette.flowers[hash(col + i, row) > 0.5 ? 1 : 0]
         ctx.fillRect(px - 1, py, 3, 2)
       }
     } else if (decoration === 'tuft') {
       const [px, py] = dot(30)
-      ctx.fillStyle = '#35605a'
+      ctx.fillStyle = palette.leaf[2]
       ctx.fillRect(px, py, 1, 5)
       ctx.fillRect(px + 2, py - 2, 1, 7)
       ctx.fillRect(px + 4, py + 1, 1, 4)
     } else if (decoration === 'crack') {
       const [px, py] = dot(40)
-      ctx.fillStyle = '#2b3147'
+      ctx.fillStyle = palette.seam
       ctx.fillRect(px, py, 5, 1)
       ctx.fillRect(px + 4, py + 1, 1, 4)
     }
   }
 }
 
-function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
+function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Palette): void {
   const x = object.x * TILE
   const y = object.y * TILE
   const cx = x + TILE / 2
@@ -160,10 +160,10 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
       ctx.fillRect(cx - 4, feet - 26, 8, 22)
       ctx.fillStyle = '#51405a'
       ctx.fillRect(cx - 4, feet - 26, 3, 20)
-      ellipse(ctx, '#15333b', cx, top + 6, 21, 18)
-      ellipse(ctx, '#1f4a4a', cx - 6, top, 15, 13)
-      ellipse(ctx, '#2d6058', cx + 5, top - 6, 11, 9)
-      ctx.fillStyle = '#4b8070'
+      ellipse(ctx, palette.leaf[0], cx, top + 6, 21, 18)
+      ellipse(ctx, palette.leaf[1], cx - 6, top, 15, 13)
+      ellipse(ctx, palette.leaf[2], cx + 5, top - 6, 11, 9)
+      ctx.fillStyle = palette.blade
       for (let i = 0; i < 6; i++) {
         ctx.fillRect(Math.round(cx - 12 + hash(object.x + i, object.y) * 24), Math.round(top - 10 + hash(object.x, object.y + i) * 20), 3, 1)
       }
@@ -219,6 +219,20 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
       ctx.fillStyle = '#8a6a55'
       for (let i = 0; i < 4; i++) ctx.fillRect(cx - 5, feet - 19 + i * 3, i % 2 ? 6 : 10, 1)
       break
+    case 'portal': {
+      ctx.fillStyle = '#58617f'
+      ctx.fillRect(x - 6, feet - 46, 8, 43)
+      ctx.fillRect(x + 30, feet - 46, 8, 43)
+      ctx.fillRect(x - 6, feet - 54, 44, 9)
+      const glow = ctx.createLinearGradient(0, feet - 45, 0, feet)
+      glow.addColorStop(0, '#fff4d0')
+      glow.addColorStop(1, '#e58b6a')
+      ctx.fillStyle = glow
+      ctx.fillRect(x + 2, feet - 45, 28, 42)
+      ctx.fillStyle = '#f4c66a'
+      ctx.fillRect(cx - 3, feet - 52, 6, 5)
+      break
+    }
     case 'gate':
       ctx.fillStyle = '#1a1f35'
       for (let i = 0; i < 4; i++) ctx.fillRect(x + 3 + i * 8, y - 14, 3, TILE + 10)

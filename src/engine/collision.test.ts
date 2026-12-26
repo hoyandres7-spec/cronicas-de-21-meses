@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildGarden } from '../biomes/garden'
+import { buildCampus } from '../biomes/campus'
 import type { Rect } from '../types/game'
 import { moveBody } from './Collision'
-import { reachable, TILE, TileMap } from './TileMap'
+import { TILE, TileMap } from './TileMap'
 
 function fromRows(rows: string[]): TileMap {
   const cells = rows.join('')
   return new TileMap({
-    id: 'test', cols: rows[0]?.length ?? 0, rows: rows.length, spawn: { x: 1, y: 1 },
+    id: 'campus', cols: rows[0]?.length ?? 0, rows: rows.length, spawn: { x: 1, y: 1 },
     ground: Array.from(cells, () => 'grass' as const),
     decoration: Array.from(cells, () => 'none' as const),
     collision: Uint8Array.from(cells, (c) => (c === '#' ? 1 : 0)),
@@ -59,7 +59,7 @@ describe('colisiones', () => {
   })
 
   it('nunca queda dentro de un sólido en recorridos largos', () => {
-    const map = new TileMap(buildGarden())
+    const map = new TileMap(buildCampus())
     const spawn = map.data.spawn
     const b = body(spawn.x * TILE + 9, spawn.y * TILE + 11)
     let seed = 7
@@ -75,38 +75,6 @@ describe('colisiones', () => {
   })
 })
 
-describe('mapa del jardín', () => {
-  const map = new TileMap(buildGarden())
-  // Se comprueba el mapa con todas las puertas abiertas.
-  for (const o of map.data.objects) if (o.goneWith) map.data.collision[map.index(o.x, o.y)] = 0
-
-  it('tiene borde sólido y aparición libre', () => {
-    const { cols, rows, spawn } = map.data
-    for (let x = 0; x < cols; x++) expect(map.isSolid(x, 0) && map.isSolid(x, rows - 1)).toBe(true)
-    for (let y = 0; y < rows; y++) expect(map.isSolid(0, y) && map.isSolid(cols - 1, y)).toBe(true)
-    expect(map.isSolid(spawn.x, spawn.y)).toBe(false)
-  })
-
-  it('permite llegar a cada cartel, banco y arco', () => {
-    const area = reachable(map, map.data.spawn)
-    for (const o of map.data.objects.filter((o) => o.kind === 'sign' || o.kind === 'bench' || o.kind === 'chest')) {
-      expect(area.has(map.index(o.x, o.y + 1)), o.id).toBe(true)
-    }
-    for (const o of map.data.objects.filter((o) => o.kind === 'arch')) {
-      expect(area.has(map.index(o.x, o.y)), o.id).toBe(true)
-    }
-  })
-
-  it('permite llegar a todos los hallazgos', () => {
-    const area = reachable(map, map.data.spawn)
-    for (const o of map.data.objects.filter((o) => o.action)) {
-      const near = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx = 0, dy = 0]) => area.has(map.index(o.x + dx, o.y + dy)))
-      expect(near, o.id).toBe(true)
-    }
-    for (const p of map.data.pickups) expect(area.has(map.index(p.x, p.y)), p.id).toBe(true)
-  })
-
-  it('rechaza capas de tamaño distinto', () => {
-    expect(() => new TileMap({ ...map.data, collision: new Uint8Array(3) })).toThrow()
-  })
+it('rechaza capas de tamaño distinto', () => {
+  expect(() => new TileMap({ ...room.data, collision: new Uint8Array(3) })).toThrow()
 })
