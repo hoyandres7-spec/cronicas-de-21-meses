@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { BossId } from '../combat/schema'
 import { fill, lore } from '../data/lore'
 import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
@@ -24,6 +25,12 @@ export function canTransition(from: GameState, to: GameState): boolean {
 /** Fragmento que entrega cada canción. */
 const RHYTHM_FRAGMENT: Record<RhythmId, number> = { clic: 15, latido: 20 }
 
+const BOSS_REWARD: Record<BossId, readonly Effect[]> = {
+  aduana: [{ type: 'mamoncillos', amount: 10 }],
+  nino: [{ type: 'item', id: 'helado', amount: 1 }],
+  eco: [{ type: 'energy', amount: 100 }],
+}
+
 export type Loot = { type: 'mamoncillo' } | { type: 'item'; id: ItemId } | { type: 'fragment'; id: number }
 
 export interface Mission { seconds: number; found: number; total: number }
@@ -38,6 +45,7 @@ interface GameStore {
   puzzle: string | null
   /** Viaje en curso; `arrived` indica que la zona ya cambió. */
   rhythm: RhythmId | null
+  combat: BossId | null
   transit: { from: BiomeId; to: BiomeId; arrived: boolean } | null
   showTitle: boolean
   mission: Mission | null
@@ -86,6 +94,10 @@ interface GameStore {
   touchHeart: () => void
   startRhythm: (id: RhythmId) => boolean
   finishRhythm: (passed: boolean) => void
+  startCombat: (id: BossId, needs?: string) => boolean
+  /** Descuenta lo usado y guarda la victoria. */
+  winCombat: (used: Partial<Record<ItemId, number>>, mamoncillos: number) => void
+  leaveCombat: () => void
   leavePuzzle: () => void
   /** Avanza la conversación; si hay opciones exige un índice válido. */
   advanceDialogue: (choice?: number) => void
@@ -110,6 +122,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     dialogue: null,
     puzzle: null,
     rhythm: null,
+    combat: null,
     transit: null,
     showTitle: false,
     mission: null,
@@ -122,7 +135,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     session: 0,
     transition: (to) => {
       if (!canTransition(get().state, to)) return false
-      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null, rhythm: null, transit: null })
+      set({ state: to, paused: false, panel: null, dialogue: null, puzzle: null, rhythm: null, combat: null, transit: null })
       return true
     },
     begin: (progress = newProgress()) => {
@@ -267,6 +280,26 @@ export const useGameStore = create<GameStore>()((set, get) => {
       if (!id || !get().transition('EXPLORING') || !passed) return
       get().decide(`ritmo/${id}`, 'superado')
       get().collectFragment(RHYTHM_FRAGMENT[id])
+    },
+    startCombat: (id, needs) => {
+      if (needs !== undefined && !(needs in get().progress.decisions)) {
+        get().notify(lore.ui.bossWaits)
+        return false
+      }
+      if (!get().transition('COMBAT')) return false
+      set({ combat: id })
+      return true
+    },
+    winCombat: (used, mamoncillos) => {
+      const id = get().combat
+      if (!id || !get().transition('EXPLORING')) return
+      for (const [item, amount] of Object.entries(used)) get().changeItem(item, -amount)
+      get().addMamoncillos(-mamoncillos)
+      get().decide(`jefe/${id}`, 'superado')
+      get().applyEffects(BOSS_REWARD[id])
+    },
+    leaveCombat: () => {
+      if (get().combat) get().transition('EXPLORING')
     },
     leavePuzzle: () => {
       if (get().puzzle) get().transition('EXPLORING')

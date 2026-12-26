@@ -74,7 +74,34 @@
     "songNeeds": "Se necesita {percent} % de precisión. La orquesta está lista para otra toma.",
     "again": "Tocar otra vez",
     "rhythmHelp": "D F J K o flechas, cuando la nota toque la línea",
-    "lightsMissing": "Al árbol le faltan luces: {count}. El mapa (M) muestra en qué zona siguen."
+    "lightsMissing": "Al árbol le faltan luces: {count}. El mapa (M) muestra en qué zona siguen.",
+    "calm": "Calma",
+    "talk": "Hablar",
+    "talkHint": "Un buen argumento convence más",
+    "remember": "Recuerdo",
+    "rememberHint": "Usa un Fragmento. Recupera calma",
+    "item": "Objeto",
+    "itemHint": "Cuida o protege durante el ataque",
+    "guard": "Escudo",
+    "guardHint": "Absorbe {hits} golpes. Recupera calma",
+    "tuneAction": "Sintonizar",
+    "tuneHint": "Encuentra su frecuencia y completa la frase",
+    "back": "Atrás",
+    "noMemories": "Todavía no llevas Fragmentos sin usar.",
+    "noItems": "No llevas objetos para este momento.",
+    "retry": "Intentar de nuevo",
+    "withdraw": "Volver más tarde",
+    "tuneHelp": "A y D, o arrastra, hasta que las dos ondas coincidan",
+    "tuneFail": "La señal se pierde en la estática. Habrá que intentarlo otra vez.",
+    "dodgeHelp": "WASD o flechas para esquivar",
+    "dodgeClimate": "Q cambia el clima: frío contra el calor, calor contra el frío",
+    "armorLabel": "Escudo climático",
+    "stanceHot": "Está cargando calor",
+    "stanceCold": "Está cargando frío",
+    "offerName": "Un mamoncillo",
+    "offerEffect": "Que lo pruebe y opine",
+    "bossWaits": "Primero hay que terminar la función del órgano.",
+    "spent": "usado"
   },
   "speakers": {
     "vanesa": {
@@ -1356,6 +1383,399 @@
     "latido": {
       "title": "Un solo latido",
       "success": "El jardín late al mismo compás. El camino al árbol está abierto."
+    }
+  },
+  "combat": {
+    "armor": "El escudo climático apenas deja pasar nada. Hay que romperlo durante su ataque.",
+    "broken": "¡Sin escudo, el golpe de cariño entra completo!",
+    "counter": "¡Justo a tiempo! El clima que cargaba se deshace.",
+    "offer": "El Guardián prueba el mamoncillo. Lo mira. Mira el horizonte. Una lágrima baja por el bigote.",
+    "combo": "¡Buena racha! Cada argumento pesa más que el anterior."
+  },
+  "combatItems": {
+    "cafe": "Calma +15 y corazón más rápido",
+    "helado": "Calma +20 y protege del calor",
+    "pasta": "Calma +55",
+    "pasiflora": "Calma +25 y ataques más lentos",
+    "bolsa": "Calma +6 y protege del frío. No se gasta"
+  },
+  "bosses": {
+    "aduana": {
+      "name": "El Guardián de la Aduana de Italia",
+      "bar": "Terquedad",
+      "intro": [
+        "¡Alto! Documenti, prego. ¿Qué lleva en esa bolsa?",
+        "¿Mamon… qué? En Italia eso no existe. Lo que no existe no puede pasar.",
+        "Queda todo confiscado. Con elegancia, por supuesto."
+      ],
+      "rounds": [
+        {
+          "line": "Según el reglamento, una fruta que no existe es sospechosa.",
+          "options": [
+            {
+              "text": "Si no existe, no hay nada que confiscar.",
+              "reply": "Mmm. Técnicamente… no puedo confiscar la nada. ¡Maldita lógica!",
+              "power": "good"
+            },
+            {
+              "text": "Es una uva verde con abrigo.",
+              "reply": "¿Con abrigo? Interesante. Pero las uvas las conozco personalmente.",
+              "power": "fair"
+            },
+            {
+              "text": "No llevo nada.",
+              "reply": "Signorina, la bolsa está goteando.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "Tenemos uvas. Tenemos vino. ¿Para qué más?",
+          "options": [
+            {
+              "text": "Tienen uvas y vino, pero les falta lo importante.",
+              "reply": "Lo importante… Mi nonna decía lo mismo. Sin saber qué era.",
+              "power": "good"
+            },
+            {
+              "text": "El vino mancha.",
+              "reply": "Es verdad. Tengo una camisa que lo demuestra.",
+              "power": "fair"
+            },
+            {
+              "text": "Las uvas están sobrevaloradas.",
+              "reply": "¡Retire eso! ¡Las uvas tienen familia!",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "¿Y quién responde por este cargamento?",
+          "options": [
+            {
+              "text": "Un equipo entero: el Team Mamoncillo.",
+              "reply": "¿Un equipo? ¿Con miembros honorarios? Nadie me invita nunca a un equipo.",
+              "power": "good"
+            },
+            {
+              "text": "Yo, que hago ejercicio.",
+              "reply": "Se nota en la postura. Continúe.",
+              "power": "fair"
+            },
+            {
+              "text": "Un amigo de un amigo.",
+              "reply": "Eso dijeron los del limoncello.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "¿Cómo sé que vale la pena dejarlo pasar?",
+          "options": [
+            {
+              "text": "Porque alguien los compra pensando en mí.",
+              "reply": "Ah… entonces no es fruta. Es correspondencia.",
+              "power": "good"
+            },
+            {
+              "text": "Porque son baratos.",
+              "reply": "El precio no figura en el formulario del corazón.",
+              "power": "fair"
+            },
+            {
+              "text": "Porque lo digo yo.",
+              "reply": "Yo también digo cosas. Mírenos.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "Última pregunta. ¿Cómo se come uno?",
+          "options": [
+            {
+              "text": "Se muerde, se pela y se comparte.",
+              "reply": "Se comparte. Esa palabra no estaba en el reglamento. Debería.",
+              "power": "good"
+            },
+            {
+              "text": "Con cuchillo y tenedor.",
+              "reply": "Qué elegancia. Qué error.",
+              "power": "fair"
+            },
+            {
+              "text": "No se come, se colecciona.",
+              "reply": "Ahora sí me asustó.",
+              "power": "none"
+            }
+          ]
+        }
+      ],
+      "memory": {
+        "favorites": [
+          6,
+          7,
+          8
+        ],
+        "favorite": "El Guardián lee el recuerdo dos veces. El bigote le tiembla.",
+        "other": "Bonito recuerdo. No figura en el formulario, pero lo sella igual."
+      },
+      "shield": "Vanesa respira, se acomoda la chaqueta y espera el siguiente trámite.",
+      "attack": [
+        "¡Sellado! ¡Todo sellado!",
+        "¡Que vuele el equipaje!",
+        "¡Inspección completa!"
+      ],
+      "win": [
+        "Basta. Me rindo ante la evidencia. Y ante el sabor.",
+        "Que pase el cargamento. Escribiré a Roma: «En Italia no hay mamoncillos. Es urgente».",
+        "Tome diez más, por las molestias. Buon viaggio, signorina."
+      ],
+      "lose": "El Guardián sella un papel que dice «Vuelva mañana». La fila avanza y puedes intentarlo otra vez."
+    },
+    "nino": {
+      "name": "El Fenómeno del Niño",
+      "bar": "Temperamento",
+      "intro": [
+        "Caliente. Frío. Caliente. ¡No me pidan que me decida!",
+        "Allá alguien se derrite. Aquí alguien tiembla. ¡Y todo es culpa mía!",
+        "A ver si aguantas los dos climas a la vez."
+      ],
+      "rounds": [
+        {
+          "line": "¿Cómo pueden hablar si viven en climas distintos?",
+          "options": [
+            {
+              "text": "Contándonos el clima también conversamos.",
+              "reply": "¿Conversan… de mí? ¿Todos los días?",
+              "power": "good"
+            },
+            {
+              "text": "Con abrigo y ventilador.",
+              "reply": "Práctico. Contradictorio. Me gusta un poco.",
+              "power": "fair"
+            },
+            {
+              "text": "No hablamos del clima.",
+              "reply": "¡MENTIRA! ¡Siempre soy tema!",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "Soy insoportable. Lo dicen en las noticias.",
+          "options": [
+            {
+              "text": "Cambiar no es malo. Solo hay que avisar.",
+              "reply": "Avisar… Nunca se me ocurrió avisar.",
+              "power": "good"
+            },
+            {
+              "text": "He conocido peores.",
+              "reply": "¿Quién? ¿La Niña? Seguro fue la Niña.",
+              "power": "fair"
+            },
+            {
+              "text": "Sí, bastante.",
+              "reply": "¡Lo sabía! ¡Más viento!",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "¿Y si nunca encuentro una temperatura?",
+          "options": [
+            {
+              "text": "Entonces te acompañamos en las dos.",
+              "reply": "Nadie se había quedado para las dos.",
+              "power": "good"
+            },
+            {
+              "text": "Prueba con veinticuatro grados.",
+              "reply": "Suena razonable. Odio lo razonable.",
+              "power": "fair"
+            },
+            {
+              "text": "Ese no es mi problema.",
+              "reply": "Brrr. Qué frialdad. Y me lo dices a mí.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "¿Por qué no me tienes miedo?",
+          "options": [
+            {
+              "text": "Porque llevo una bolsa de agua caliente y a alguien que pregunta cómo estoy.",
+              "reply": "Eso no es un escudo. Es mucho mejor.",
+              "power": "good"
+            },
+            {
+              "text": "Porque ya crucé tus tres salas.",
+              "reply": "Las hice con cariño. Gracias por notarlo.",
+              "power": "fair"
+            },
+            {
+              "text": "Porque no eres real.",
+              "reply": "Díselo a tus pies fríos.",
+              "power": "none"
+            }
+          ]
+        }
+      ],
+      "memory": {
+        "favorites": [
+          9,
+          10,
+          11
+        ],
+        "favorite": "El recuerdo tiene lluvia, calor y risa al mismo tiempo. El Niño baja la voz.",
+        "other": "El Niño escucha. La temperatura baja medio grado."
+      },
+      "shield": "Vanesa se sienta, se abriga y se abanica. Por si acaso.",
+      "attack": [
+        "¡Cambio de frente!",
+        "¡Pronóstico: todo!",
+        "¡Aquí viene la otra mitad!"
+      ],
+      "win": [
+        "Ya… ya. Me siento templado. ¿Así se siente la calma?",
+        "Me quedaré en veinticuatro grados un rato. Por ustedes.",
+        "Lleva este helado. Y abrígate. Las dos cosas."
+      ],
+      "lose": "El clima gana esta ronda. Cuando recuperes la calma, el pronóstico volverá a empezar."
+    },
+    "eco": {
+      "name": "El Eco de la Distancia",
+      "bar": "Distancia",
+      "intro": [
+        "…",
+        "…¿sigues… ahí?…",
+        "La sombra repite pedazos de frases. Le faltan palabras. No quiere hacer daño: quiere que alguien la escuche."
+      ],
+      "rounds": [
+        {
+          "line": "«Hay presencias que abrazan desde ____.»",
+          "options": [
+            {
+              "text": "lejos",
+              "reply": "La estática tiembla. «…desde lejos». La primera luz se enciende en su pecho.",
+              "power": "good"
+            },
+            {
+              "text": "cerca",
+              "reply": "La frase casi encaja. La sombra ladea la cabeza.",
+              "power": "fair"
+            },
+            {
+              "text": "ayer",
+              "reply": "La palabra rebota y se rompe.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "«Cuando me dibujas, me dices que me amas sin ____.»",
+          "options": [
+            {
+              "text": "decirlo",
+              "reply": "«…sin decirlo». Las notas rotas empiezan a juntarse.",
+              "power": "good"
+            },
+            {
+              "text": "palabras",
+              "reply": "Significa lo mismo. La sombra casi sonríe.",
+              "power": "fair"
+            },
+            {
+              "text": "lápiz",
+              "reply": "La estática suelta algo parecido a una risa.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "«Nueve meses, y una certeza: mi lugar es aquí, a tu ____.»",
+          "options": [
+            {
+              "text": "lado",
+              "reply": "«…a tu lado». Media sombra ya es luz.",
+              "power": "good"
+            },
+            {
+              "text": "ritmo",
+              "reply": "Suena bien, pero no es la que buscaba.",
+              "power": "fair"
+            },
+            {
+              "text": "nombre",
+              "reply": "El eco repite la palabra y la pierde.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "«Gracias por cada luz que ____.»",
+          "options": [
+            {
+              "text": "encendiste",
+              "reply": "«…que encendiste». Queda muy poca oscuridad.",
+              "power": "good"
+            },
+            {
+              "text": "guardaste",
+              "reply": "Una palabra cercana. La sombra espera un poco más.",
+              "power": "fair"
+            },
+            {
+              "text": "apagaste",
+              "reply": "Todo se oscurece un instante. No, esa no era.",
+              "power": "none"
+            }
+          ]
+        },
+        {
+          "line": "«Tenemos como un ____.»",
+          "options": [
+            {
+              "text": "clic",
+              "reply": "Clic. Todo encaja al mismo tiempo.",
+              "power": "good"
+            },
+            {
+              "text": "plan",
+              "reply": "La sombra parpadea. Casi.",
+              "power": "fair"
+            },
+            {
+              "text": "retraso",
+              "reply": "La señal llega tarde, con una mueca.",
+              "power": "none"
+            }
+          ]
+        }
+      ],
+      "memory": {
+        "favorites": [
+          3,
+          14,
+          17,
+          19
+        ],
+        "favorite": "El recuerdo suena completo. La sombra deja de temblar.",
+        "other": "La sombra guarda el recuerdo con cuidado, como quien aprende una palabra nueva."
+      },
+      "shield": "Vanesa cierra los ojos y escucha. El silencio también dice cosas.",
+      "attack": [
+        "El silencio se expande en ondas.",
+        "Las notas rotas buscan dónde caer.",
+        "…no… te… vayas…"
+      ],
+      "win": [
+        "La última palabra cae en su sitio y la sombra se llena de luz.",
+        "«Pensé que la distancia era silencio. Era una canción esperando el coro.»",
+        "La luz se queda junto al portal, como un farol."
+      ],
+      "lose": "La estática cubre todo. Pero la canción sigue ahí, y siempre puede volver a empezar."
     }
   }
 }

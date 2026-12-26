@@ -128,6 +128,7 @@ export class MapScene implements Scene {
       if (action?.type === 'travel') store.travel(action.to, action.needs)
       else if (action?.type === 'dialogue') store.startDialogue(action.id)
       else if (action?.type === 'rhythm') store.startRhythm(action.id)
+      else if (action?.type === 'combat') store.startCombat(action.id, action.needs)
       else if (action?.type === 'finale') store.touchHeart()
       else if (action) store.startPuzzle(action.id)
     }
@@ -308,7 +309,7 @@ export class MapScene implements Scene {
   }
 
   private drawHint(ctx: CanvasRenderingContext2D, target: MapObject): void {
-    const tall = target.kind === 'heart' || target.kind === 'screen' || target.kind === 'organ' ? 82 : target.kind === 'portal' ? 68 : target.kind === 'machine' || target.kind === 'board' ? 58 : 46
+    const tall = target.kind === 'heart' || target.kind === 'boss' || target.kind === 'screen' || target.kind === 'organ' ? 82 : target.kind === 'portal' ? 68 : target.kind === 'machine' || target.kind === 'board' ? 58 : 46
     const x = Math.round((target.x + 0.5) * TILE)
     const y = Math.round((target.y + 1) * TILE - tall + Math.sin(this.time * 4) * 2)
     ctx.fillStyle = '#f3f0ff'

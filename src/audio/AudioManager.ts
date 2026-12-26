@@ -40,6 +40,11 @@ class AudioManager {
     return null
   }
 
+  /** Efecto corto; los timbres definitivos llegan con la mezcla completa. */
+  effect(name: 'hit' | 'shield' | 'climate'): void {
+    this.note(name === 'hit' ? 110 : name === 'shield' ? 330 : 660)
+  }
+
   /** Nota breve de las melodías del cine. */
   note(pitch: number): void {
     this.voice?.triggerAttackRelease(pitch, 0.18, undefined, 1)

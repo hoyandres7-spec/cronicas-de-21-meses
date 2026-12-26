@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { lore } from './data/lore'
 import { useGameStore, worldActive } from './store/gameStore'
 import { audio } from './audio/AudioManager'
+import { CombatScreen } from './ui/CombatScreen'
 import { DialogueBox } from './ui/DialogueBox'
 import { GameCanvas } from './ui/GameCanvas'
 import { Hud } from './ui/Hud'
@@ -31,6 +32,7 @@ export default function App() {
   const state = useGameStore((s) => s.state)
   const paused = useGameStore((s) => s.paused)
   const panel = useGameStore((s) => s.panel)
+  const combat = useGameStore((s) => s.combat)
   const rhythm = useGameStore((s) => s.rhythm)
   const active = useGameStore(worldActive)
 
@@ -52,6 +54,7 @@ export default function App() {
       {state === 'EXPLORING' && <Hud />}
       {state !== 'MENU' && <Transit />}
       {state !== 'MENU' && <Notice />}
+      {state === 'COMBAT' && combat && <CombatScreen key={combat} id={combat} />}
       {state === 'RHYTHM' && rhythm && <RhythmScreen key={rhythm} id={rhythm} />}
       {state === 'PUZZLE' && <PuzzleScreen />}
       {state === 'DIALOGUE' && <DialogueBox />}

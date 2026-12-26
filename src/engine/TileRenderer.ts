@@ -1,5 +1,6 @@
 import type { Size, Vec2 } from '../types/game'
 import type { Palette } from '../biomes/themes'
+import { drawBoss } from '../combat/bossSprites'
 import { ellipse, makeCanvas } from './canvas'
 import { hash } from './random'
 import { type GroundTile, type MapObject, type PropKind, TILE, type TileMap } from './TileMap'
@@ -170,7 +171,7 @@ export class TileRenderer {
   }
 }
 
-const FLAT: ReadonlySet<PropKind> = new Set(['wall', 'gate', 'classroom', 'footprints', 'fence', 'fence-side', 'ice'])
+const FLAT: ReadonlySet<PropKind> = new Set(['boss', 'wall', 'gate', 'classroom', 'footprints', 'fence', 'fence-side', 'ice'])
 
 function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Palette): void {
   const x = object.x * TILE
@@ -393,6 +394,14 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject, palette: Pal
       for (let i = 0; i < 21; i++) ctx.fillRect(cx - 42 + hash(i, 5) * 84, feet - 106 + hash(i, 6) * 54, 2, 2)
       break
     }
+    case 'boss':
+      if (object.action?.type !== 'combat') break
+      ctx.save()
+      ctx.translate(cx, feet - 3)
+      ctx.scale(0.85, 0.85)
+      drawBoss(ctx, object.action.id, { time: performance.now() / 1000 })
+      ctx.restore()
+      break
     case 'fence-side':
       ctx.fillStyle = '#b57f52'
       ctx.fillRect(cx - 4, feet - TILE - 18, 3, TILE)

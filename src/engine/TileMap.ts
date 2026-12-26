@@ -1,4 +1,5 @@
 import type { Loot } from '../store/gameStore'
+import type { BossId } from '../combat/schema'
 import type { RhythmId } from '../rhythm/chart'
 import type { BiomeId } from '../store/save'
 import type { Rect, Size, Vec2 } from '../types/game'
@@ -7,9 +8,9 @@ export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water' | 'mud' | 'void'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice' | 'screen' | 'projector' | 'seat' | 'organ' | 'pedestal' | 'heart'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre' | 'chest' | 'machine' | 'note' | 'gate' | 'portal' | 'classroom' | 'footprints' | 'board' | 'fence' | 'fence-side' | 'stall' | 'crate' | 'bike' | 'ice' | 'screen' | 'projector' | 'seat' | 'organ' | 'pedestal' | 'heart' | 'boss'
 
-export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string } | { type: 'rhythm'; id: RhythmId } | { type: 'finale' }
+export type MapAction = { type: 'dialogue' | 'puzzle'; id: string } | { type: 'travel'; to: BiomeId; needs?: string } | { type: 'rhythm'; id: RhythmId } | { type: 'finale' } | { type: 'combat'; id: BossId; needs?: string }
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
