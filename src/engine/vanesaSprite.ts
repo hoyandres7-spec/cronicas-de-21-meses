@@ -2,9 +2,9 @@ import type { Vec2 } from '../types/game'
 import type { Facing, Pose } from './Player'
 
 const C = {
-  hair: '#2a1a24', hairLight: '#4b2e38', skin: '#d99a78', skinShade: '#b9775d',
-  coat: '#c9584f', coatShade: '#97403f', coatLight: '#e27a66', scarf: '#f4c66a',
-  jeans: '#38456f', jeansShade: '#2a3355', boot: '#1d1a2b', eye: '#1b1420', lip: '#a84a4c',
+  hair: '#3a2320', hairLight: '#6b4336', skin: '#e3ad8d', skinShade: '#bf836a',
+  coat: '#2b2e40', coatShade: '#1c1e2c', coatLight: '#666d8c', scarf: '#f4c66a',
+  jeans: '#38456f', jeansShade: '#2a3355', boot: '#1d1a2b', eye: '#1b1420', lip: '#b0444b',
 }
 
 export interface SpriteFrame { facing: Facing; pose: Pose; stride: number; time: number }
@@ -28,6 +28,10 @@ export function drawVanesa(ctx: CanvasRenderingContext2D, x: number, y: number, 
   else if (facing === 'up') drawBack()
   else drawSide()
   ctx.restore()
+
+  function curls(points: readonly (readonly [number, number])[]): void {
+    for (const [cx, cy] of points) box(C.hair, cx, cy + bob, 2, 3)
+  }
 
   function legs(): void {
     const left = Math.max(0, swing)
@@ -59,7 +63,10 @@ export function drawVanesa(ctx: CanvasRenderingContext2D, x: number, y: number, 
     box(C.hair, -8, -36 + b, 3, 14)
     box(C.hair, 5, -36 + b, 3, 14)
     box(C.hair, -5, -33 + b, 5, 2)
+    curls([[-9, -31], [-9, -25], [8, -31], [8, -25]])
     box(C.hairLight, -4, -37 + b, 6, 1)
+    box(C.hairLight, -7, -28 + b, 1, 4)
+    box(C.hairLight, 6, -30 + b, 1, 4)
     box(C.eye, -4, -30 + b + (blink ? 1 : 0), 2, blink ? 1 : 3)
     box(C.eye, 2, -30 + b + (blink ? 1 : 0), 2, blink ? 1 : 3)
     box(C.lip, -1, -26 + b, 2, 1)
@@ -78,8 +85,11 @@ export function drawVanesa(ctx: CanvasRenderingContext2D, x: number, y: number, 
     box(C.scarf, -5, -24 + b, 10, 2)
     box(C.hair, -8, -36 + b, 16, 20)
     box(C.hair, -6, -38 + b, 12, 24)
-    box(C.hairLight, -4, -36 + b, 2, 16)
-    box(C.hairLight, 3, -33 + b, 1, 13)
+    curls([[-9, -32], [-9, -26], [-9, -20], [8, -29], [8, -23], [-4, -15], [2, -15]])
+    for (let i = 0; i < 4; i++) {
+      box(C.hairLight, -5 + (i % 2), -35 + i * 5 + b, 2, 3)
+      box(C.hairLight, 3 - (i % 2), -33 + i * 5 + b, 1, 3)
+    }
   }
 
   function drawSide(): void {
@@ -104,6 +114,9 @@ export function drawVanesa(ctx: CanvasRenderingContext2D, x: number, y: number, 
     box(C.hair, -7, -38 + b, 12, 5)
     box(C.hair, -7, -36 + b, 6, 16)
     box(C.hair, 3, -35 + b, 3, 2)
+    curls([[-9, -31], [-9, -25], [-9, -19]])
+    box(C.hairLight, -6, -29 + b, 1, 4)
+    box(C.hairLight, -5, -23 + b, 1, 4)
     box(C.hairLight, -4, -37 + b, 6, 1)
     box(C.eye, 3, -30 + b + (blink ? 1 : 0), 2, blink ? 1 : 3)
     box(C.lip, 4, -26 + b, 2, 1)

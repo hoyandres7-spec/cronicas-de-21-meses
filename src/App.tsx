@@ -2,6 +2,8 @@ import { AnimatePresence } from 'motion/react'
 import { useEffect } from 'react'
 import { lore } from './data/lore'
 import { useGameStore, worldActive } from './store/gameStore'
+import { audio } from './audio/AudioManager'
+import { DialogueBox } from './ui/DialogueBox'
 import { GameCanvas } from './ui/GameCanvas'
 import { Hud } from './ui/Hud'
 import { MainMenu } from './ui/MainMenu'
@@ -26,14 +28,22 @@ export default function App() {
   const active = useGameStore(worldActive)
 
   useEffect(() => {
+    const unlock = () => void audio.unlock()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', unlock)
+    window.addEventListener('pointerup', unlock)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', unlock)
+      window.removeEventListener('pointerup', unlock)
+    }
   }, [])
 
   return (
     <div className="relative h-dvh overflow-hidden bg-night text-moon">
       <GameCanvas />
       {state === 'EXPLORING' && <Hud />}
+      {state === 'DIALOGUE' && <DialogueBox />}
       {active && (
         <>
           <p className="absolute right-4 bottom-4 text-sm text-mist pointer-coarse:hidden">{lore.ui.controls}</p>

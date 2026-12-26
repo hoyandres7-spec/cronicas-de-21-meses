@@ -179,6 +179,18 @@ function drawProp(ctx: CanvasRenderingContext2D, object: MapObject): void {
       ctx.fillStyle = '#fff5d6'
       ctx.fillRect(cx - 2, feet - 52, 4, 6)
       break
+    case 'lumbre':
+      ctx.fillStyle = '#4b3a55'
+      ctx.fillRect(cx - 7, feet - 8, 14, 5)
+      ctx.fillStyle = '#1a1f35'
+      ctx.fillRect(cx - 8, feet - 30, 16, 22)
+      ctx.fillRect(cx - 5, feet - 34, 10, 4)
+      ellipse(ctx, '#ee9a55', cx, feet - 17, 6, 8)
+      ellipse(ctx, '#ffe0a0', cx, feet - 15, 4, 5)
+      ctx.fillStyle = '#5a2c2a'
+      ctx.fillRect(cx - 3, feet - 17, 1, 2)
+      ctx.fillRect(cx + 2, feet - 17, 1, 2)
+      break
     case 'bench':
       ctx.fillStyle = '#2b2435'
       ctx.fillRect(x + 4, feet - 10, 3, 7)

@@ -25,6 +25,117 @@
     "found": "encontrado",
     "locked": "sin encontrar",
     "close": "Cerrar",
-    "saveFailed": "No se puede guardar la partida en este navegador."
+    "saveFailed": "No se puede guardar la partida en este navegador.",
+    "continueHint": "E para seguir"
+  },
+  "speakers": {
+    "vanesa": {
+      "name": "Vanesa",
+      "pitch": 392
+    },
+    "lumbre": {
+      "name": "Lumbre",
+      "pitch": 587
+    }
+  },
+  "dialogues": {
+    "lumbre": {
+      "start": "hola",
+      "variants": [
+        {
+          "key": "lumbre",
+          "value": "broma",
+          "start": "otraBroma"
+        },
+        {
+          "key": "lumbre",
+          "value": "calma",
+          "start": "otraCalma"
+        }
+      ],
+      "nodes": {
+        "hola": {
+          "speaker": "lumbre",
+          "mood": "sorprendida",
+          "text": "¡Por fin! Llevo una eternidad iluminando la misma baldosa.",
+          "next": "quien"
+        },
+        "quien": {
+          "speaker": "vanesa",
+          "mood": "sorprendida",
+          "text": "¿Me está hablando… un farol?",
+          "next": "soy"
+        },
+        "soy": {
+          "speaker": "lumbre",
+          "mood": "bromista",
+          "text": "Una llama con criterio, por favor. Me llamo Lumbre. Cuido veintiuna luces, una por cada mes de una historia.",
+          "next": "apagon"
+        },
+        "apagon": {
+          "speaker": "lumbre",
+          "mood": "pensativa",
+          "text": "Anoche se apagaron todas. Se partieron en Fragmentos y rodaron por el mundo.",
+          "speed": 0.85,
+          "next": "pregunta"
+        },
+        "pregunta": {
+          "speaker": "lumbre",
+          "mood": "emotiva",
+          "text": "Yo no puedo salir del farol. Pero tú conoces esos recuerdos mejor que nadie. ¿Me ayudas?",
+          "choices": [
+            {
+              "text": "Solo si dejas de espiarme.",
+              "next": "broma",
+              "effects": [
+                {
+                  "type": "decide",
+                  "key": "lumbre",
+                  "value": "broma"
+                }
+              ]
+            },
+            {
+              "text": "Claro. Vamos a encenderlas.",
+              "next": "calma",
+              "effects": [
+                {
+                  "type": "decide",
+                  "key": "lumbre",
+                  "value": "calma"
+                }
+              ]
+            }
+          ]
+        },
+        "broma": {
+          "speaker": "lumbre",
+          "mood": "bromista",
+          "text": "¿Espiarte yo? Todo estaba publicado. Eso dicen siempre, ¿no?",
+          "next": "fin"
+        },
+        "calma": {
+          "speaker": "lumbre",
+          "mood": "feliz",
+          "text": "Sabía que dirías eso. Bueno, lo esperaba con mucha fuerza.",
+          "next": "fin"
+        },
+        "fin": {
+          "speaker": "lumbre",
+          "mood": "feliz",
+          "text": "Busca donde no llega la luz de los faroles. Ahí se esconden las mejores pistas."
+        },
+        "otraBroma": {
+          "speaker": "lumbre",
+          "mood": "bromista",
+          "text": "No te estoy mirando. Soy un farol. Alumbro en todas las direcciones."
+        },
+        "otraCalma": {
+          "speaker": "lumbre",
+          "mood": "feliz",
+          "text": "Sigue tu linterna. Lo oscuro solo está esperando a que lo mires."
+        }
+      }
+    }
   }
 }

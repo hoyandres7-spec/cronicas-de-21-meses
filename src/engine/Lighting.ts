@@ -6,6 +6,8 @@ export interface Light extends Vec2 {
   /** Componentes RGB, por ejemplo `255,200,120`. */
   tint: string
   intensity: number
+  /** Fuerza del tinte sobre lo iluminado; 0.3 si se omite. */
+  glow?: number
   /** Si existe, la luz es un cono orientado (linterna). Ángulos en radianes. */
   cone?: { angle: number; spread: number }
 }
@@ -67,7 +69,7 @@ export class Lighting {
     target.imageSmoothingEnabled = true
     target.drawImage(this.layer, view.x, view.y, w / RESOLUTION, h / RESOLUTION)
     target.globalCompositeOperation = 'lighter'
-    for (const light of visible) this.stamp(target, light, light.tint, light.intensity * 0.3)
+    for (const light of visible) this.stamp(target, light, light.tint, light.intensity * (light.glow ?? 0.3))
     target.restore()
   }
 

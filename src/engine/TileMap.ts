@@ -4,7 +4,7 @@ export const TILE = 32
 
 export type GroundTile = 'grass' | 'path' | 'plaza' | 'water'
 export type DecorationTile = 'none' | 'flowers' | 'tuft' | 'crack'
-export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall'
+export type PropKind = 'tree' | 'lamp' | 'bench' | 'sign' | 'arch' | 'wall' | 'lumbre'
 
 /** Objeto del mapa en coordenadas de tile. */
 export interface MapObject {
@@ -12,6 +12,8 @@ export interface MapObject {
   kind: PropKind
   x: number
   y: number
+  /** Conversación que abre al interactuar. */
+  dialogue?: string
 }
 
 export interface TileMapData {

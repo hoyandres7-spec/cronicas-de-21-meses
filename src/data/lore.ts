@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { dialogueSchema } from '../dialogue/schema'
 import raw from './lore.json'
 
 const text = z.string().min(1)
@@ -31,7 +32,16 @@ export const loreSchema = z.strictObject({
     locked: text,
     close: text,
     saveFailed: text,
+    continueHint: text,
   }),
+  speakers: z.record(text, z.strictObject({ name: text, pitch: z.number().positive() })),
+  dialogues: z.record(text, dialogueSchema),
+}).superRefine((data, ctx) => {
+  for (const [id, dialogue] of Object.entries(data.dialogues)) {
+    for (const node of Object.values(dialogue.nodes)) {
+      if (!(node.speaker in data.speakers)) ctx.addIssue({ code: 'custom', message: `${id}: hablante desconocido ${node.speaker}` })
+    }
+  }
 })
 
 export type Lore = z.infer<typeof loreSchema>

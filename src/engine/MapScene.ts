@@ -1,11 +1,12 @@
 import type { Size, Vec2 } from '../types/game'
+import { useGameStore } from '../store/gameStore'
 import type { Input } from './Input'
 import { Lighting, type Light } from './Lighting'
 import { Particles, type ParticleKind } from './Particles'
 import { type Facing, GHOST_LIFE, Player } from './Player'
 import { hash } from './random'
 import type { Scene } from './Scene'
-import { TILE, TileMap, type TileMapData } from './TileMap'
+import { type MapObject, TILE, TileMap, type TileMapData } from './TileMap'
 import { TileRenderer } from './TileRenderer'
 import { drawShadow, drawVanesa } from './vanesaSprite'
 
@@ -48,7 +49,7 @@ export class MapScene implements Scene {
     this.world = this.map.size
     this.player = new Player(data.spawn)
     if (start) this.player.placeAt(start, this.map)
-    this.lamps = data.objects.filter((o) => o.kind === 'lamp').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
+    this.lamps = data.objects.filter((o) => o.kind === 'lamp' || o.kind === 'lumbre').map((o) => ({ x: (o.x + 0.5) * TILE, y: o.y * TILE - 18 }))
     this.lampFeet = this.lamps.map((lamp) => ({ x: lamp.x, y: lamp.y + 46 }))
     this.fireflies = Array.from({ length: 60 }, (_, i) => ({
       x: hash(i, 21) * this.world.w, y: hash(i, 22) * this.world.h, phase: hash(i, 23) * Math.PI * 2,
@@ -71,6 +72,10 @@ export class MapScene implements Scene {
     player.update(dt, this.map, input ? {
       direction: input.direction(), dash: input.wasPressed('dash'), interact: input.wasPressed('interact'),
     } : STILL)
+    if (input?.wasPressed('interact')) {
+      const target = this.nearby()
+      if (target?.dialogue) useGameStore.getState().startDialogue(target.dialogue)
+    }
     if (player.dashing && !wasDashing) particles.emit('spark', player.feet.x, player.feet.y - 4, 8)
 
     // La linterna gira por el camino más corto hacia donde mira Vanesa.
@@ -111,11 +116,31 @@ export class MapScene implements Scene {
     this.particles.render(ctx, true)
   }
 
+  /** Objeto interactivo más cercano al alcance de la mano. */
+  private nearby(): MapObject | undefined {
+    const { x, y } = this.player.feet
+    let best: MapObject | undefined
+    let distance = 56
+    for (const object of this.map.data.objects) {
+      if (!object.dialogue) continue
+      const d = Math.hypot((object.x + 0.5) * TILE - x, (object.y + 0.75) * TILE - y)
+      if (d < distance) {
+        best = object
+        distance = d
+      }
+    }
+    return best
+  }
+
   private lights(): Light[] {
     const { x, y } = this.player.feet
     return [
-      { x, y: y - 16, radius: 62, tint: WARM, intensity: 0.6 },
-      { x, y: y - 14, radius: 190, tint: '255,232,190', intensity: 0.9, cone: { angle: this.torchAngle, spread: 1.25 } },
+      { x, y: y - 16, radius: 62, tint: WARM, intensity: 0.75, glow: 0.05 },
+      {
+        // El haz nace delante del cuerpo para no aclarar el pelo.
+        x: x + Math.cos(this.torchAngle) * 12, y: y - 14 + Math.sin(this.torchAngle) * 16, radius: 180,
+        tint: '255,232,190', intensity: 0.9, glow: 0.18, cone: { angle: this.torchAngle, spread: 1.25 },
+      },
       ...this.lamps.map((lamp, i) => ({
         ...lamp, y: lamp.y + 14, radius: 118 + Math.sin(this.time * 7 + i * 2) * 1.5, tint: WARM, intensity: 0.95,
       })),

@@ -1,4 +1,7 @@
 import { create } from 'zustand'
+import { lore } from '../data/lore'
+import { entryNode } from '../dialogue/runner'
+import type { Effect } from '../dialogue/schema'
 import type { GameState } from '../types/game'
 import { FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
 
@@ -22,6 +25,7 @@ interface GameStore {
   state: GameState
   paused: boolean
   panel: Panel | null
+  dialogue: { id: string; node: string } | null
   shakeIntensity: number
   saveFailed: boolean
   progress: Progress
@@ -42,6 +46,10 @@ interface GameStore {
   changeItem: (id: string, amount: number) => boolean
   decide: (key: string, value: string) => void
   changeEnergy: (amount: number) => void
+  applyEffects: (effects: readonly Effect[] | undefined) => void
+  startDialogue: (id: string) => boolean
+  /** Avanza la conversación; si hay opciones exige un índice válido. */
+  advanceDialogue: (choice?: number) => void
 }
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
@@ -51,18 +59,23 @@ export const worldActive = (s: Pick<GameStore, 'state' | 'paused' | 'panel'>): b
   s.state === 'EXPLORING' && !s.paused && s.panel === null
 
 export const useGameStore = create<GameStore>()((set, get) => {
+  const enterNode = (id: string, node: string) => {
+    get().applyEffects(lore.dialogues[id]?.nodes[node]?.effects)
+    set({ dialogue: { id, node } })
+  }
   const patch = (change: Partial<Progress>) => set({ progress: { ...get().progress, ...change } })
   return {
     state: 'MENU',
     paused: false,
     panel: null,
+    dialogue: null,
     shakeIntensity: 1,
     saveFailed: false,
     progress: newProgress(),
     session: 0,
     transition: (to) => {
       if (!canTransition(get().state, to)) return false
-      set({ state: to, paused: false, panel: null })
+      set({ state: to, paused: false, panel: null, dialogue: null })
       return true
     },
     begin: (progress = newProgress()) => {
@@ -98,5 +111,32 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     decide: (key, value) => patch({ decisions: { ...get().progress.decisions, [key]: value } }),
     changeEnergy: (amount) => patch({ energy: clamp(get().progress.energy + amount, MAX_ENERGY) }),
+    applyEffects: (effects = []) => {
+      const s = get()
+      for (const effect of effects) {
+        if (effect.type === 'decide') s.decide(effect.key, effect.value)
+        else if (effect.type === 'item') s.changeItem(effect.id, effect.amount)
+        else if (effect.type === 'energy') s.changeEnergy(effect.amount)
+        else if (effect.type === 'mamoncillos') s.addMamoncillos(effect.amount)
+        else s.collectFragment(effect.id)
+      }
+    },
+    startDialogue: (id) => {
+      const dialogue = lore.dialogues[id]
+      if (!dialogue || !get().transition('DIALOGUE')) return false
+      enterNode(id, entryNode(dialogue, get().progress.decisions))
+      return true
+    },
+    advanceDialogue: (choice) => {
+      const current = get().dialogue
+      const node = current && lore.dialogues[current.id]?.nodes[current.node]
+      if (!current || !node) return
+      const picked = node.choices?.[choice ?? -1]
+      if (node.choices && !picked) return
+      get().applyEffects(picked?.effects)
+      const next = node.choices ? picked?.next : node.next
+      if (next) enterNode(current.id, next)
+      else get().transition('EXPLORING')
+    },
   }
 })

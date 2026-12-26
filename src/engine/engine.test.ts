@@ -86,7 +86,7 @@ it('la escala del lienzo es entera y nunca cero', () => {
 
 it('lore.json cumple su esquema y rechaza textos vacíos', () => {
   expect(loreSchema.safeParse(raw).success).toBe(true)
-  expect(loreSchema.safeParse({ ui: { ...raw.ui, title: '' } }).success).toBe(false)
+  expect(loreSchema.safeParse({ ...raw, ui: { ...raw.ui, title: '' } }).success).toBe(false)
 })
 
 describe('Viewport', () => {

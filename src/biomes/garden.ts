@@ -17,8 +17,8 @@ export function buildGarden(): TileMapData {
   const fill = (x: number, y: number, w: number, h: number, tile: GroundTile) => {
     for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) ground[at(c, r)] = tile
   }
-  const place = (kind: PropKind, x: number, y: number, solid = true) => {
-    objects.push({ id: `${kind}-${x}-${y}`, kind, x, y })
+  const place = (kind: PropKind, x: number, y: number, solid = true, dialogue?: string) => {
+    objects.push({ id: `${kind}-${x}-${y}`, kind, x, y, ...(dialogue && { dialogue }) })
     if (solid) collision[at(x, y)] = 1
   }
 
@@ -40,6 +40,7 @@ export function buildGarden(): TileMapData {
     if (Math.abs(x - GATE_COL) > 1) place('wall', x, WALL_ROW)
   }
   place('arch', GATE_COL, WALL_ROW, false)
+  place('lumbre', GATE_COL + 1, 20, true, 'lumbre')
 
   for (const [x, y] of [[20, 18], [28, 18], [20, 24], [28, 24], [21, 5], [27, 5], [10, 19], [38, 19]] as const) {
     place('lamp', x, y)
