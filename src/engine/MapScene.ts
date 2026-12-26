@@ -4,7 +4,7 @@ import { lore } from '../data/lore'
 import { createRules } from '../biomes/createRules'
 import type { BiomeRules } from '../biomes/rules'
 import { type Theme, THEMES } from '../biomes/themes'
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import type { Input } from './Input'
 import { illuminates, Lighting, type Light } from './Lighting'
@@ -20,7 +20,6 @@ import { drawShadow, drawVanesa } from './vanesaSprite'
 
 const STILL = { direction: { x: 0, y: 0 }, dash: false, interact: false }
 const DASH_COST = 3
-const REST_ENERGY = 30
 const FACING_ANGLE: Record<Facing, number> = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }
 const WARM = '255,168,72'
 
@@ -114,7 +113,7 @@ export class MapScene implements Scene {
     if (input) {
       store.tickBuffs(dt)
       // El descanso solo devuelve un mínimo: para más, hay que comer algo rico.
-      if (store.progress.energy < REST_ENERGY) this.rest(dt)
+      if (store.progress.energy < tuning().world.rest) this.rest(dt)
     }
     player.speedMultiplier = buffs.has('speed') ? 1.4 : 1
     if (input) this.rules?.update(dt, input)
@@ -240,7 +239,7 @@ export class MapScene implements Scene {
 
   private drain(amount: number): void {
     const store = useGameStore.getState()
-    store.changeEnergy(-amount)
+    store.changeEnergy(-amount * tuning().world.hurt)
     if (useGameStore.getState().progress.energy > 0) return
     // Sin energía se vuelve a la última entrada, sin perder progreso.
     const spawn = this.rules?.checkpoint?.() ?? this.map.data.spawn

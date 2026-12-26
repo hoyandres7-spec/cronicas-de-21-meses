@@ -101,7 +101,9 @@
     "offerName": "Un mamoncillo",
     "offerEffect": "Que lo pruebe y opine",
     "bossWaits": "Primero hay que terminar la función del órgano.",
-    "spent": "usado"
+    "spent": "usado",
+    "storyMode": "Modo Historia",
+    "storyHint": "Más energía y calma, ataques más lentos y ritmo más amable. Se aplica desde el siguiente reto."
   },
   "speakers": {
     "vanesa": {

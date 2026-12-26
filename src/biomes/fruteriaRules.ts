@@ -1,4 +1,4 @@
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import { ellipse } from '../engine/canvas'
 import { drawPickup } from '../engine/pickupSprites'
@@ -7,7 +7,6 @@ import type { Drawable } from '../engine/TileRenderer'
 import { BUNCHES, type Lane, LANES, TIMED_GATES } from './fruteria'
 import type { BiomeRules, RuleContext } from './rules'
 
-export const MISSION_SECONDS = 32
 const MISSION = 'team-mamoncillo'
 const CART_COLORS = ['#e8574f', '#f4c66a', '#5a8fc4'] as const
 
@@ -33,7 +32,7 @@ export class FruteriaRules implements BiomeRules {
 
   update(dt: number): void {
     this.time += dt
-    this.cartTime += dt * (buffs.has('calm') ? 0.4 : 1)
+    this.cartTime += dt * (buffs.has('calm') ? 0.4 : 1) * tuning().world.obstaclePace
     this.moveCarts()
     this.walkMud()
     this.pressPlates(dt)
@@ -83,7 +82,7 @@ export class FruteriaRules implements BiomeRules {
     const status = store.progress.decisions[MISSION]
     if (status === 'aceptada' && this.bunches.length === 0) {
       this.bunches = [...BUNCHES]
-      this.missionLeft = MISSION_SECONDS
+      this.missionLeft = tuning().world.missionSeconds
     }
     if (this.bunches.length === 0) return
     this.missionLeft -= dt

@@ -4,8 +4,7 @@ import { fill, lore } from '../data/lore'
 import { type RhythmId, SONGS } from '../rhythm/chart'
 import { laneOf, type Rating } from '../rhythm/judge'
 import { RhythmGame, type RhythmResult } from '../rhythm/RhythmGame'
-import { balance } from '../store/balance'
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 
 const FULL_COMBO = 30
 const RATING_STYLE: Record<Rating, string> = { perfect: 'text-gold', good: 'text-leaf', miss: 'text-mist' }
@@ -19,11 +18,11 @@ export function RhythmScreen({ id }: { id: RhythmId }) {
   const paused = useGameStore((s) => s.paused)
   const [round, setRound] = useState(0)
   const [result, setResult] = useState<RhythmResult | null>(null)
-  const passed = result !== null && result.accuracy >= balance().rhythm.pass
+  const passed = result !== null && result.accuracy >= tuning().rhythm.pass
 
   useEffect(() => {
     if (!canvas.current) return
-    const current = new RhythmGame(canvas.current, SONGS[id], balance().rhythm)
+    const current = new RhythmGame(canvas.current, SONGS[id], tuning().rhythm)
     game.current = current
     // Se escribe en el DOM directamente: esto ocurre en cada nota.
     current.onRating = (rating) => {
@@ -77,7 +76,7 @@ export function RhythmScreen({ id }: { id: RhythmId }) {
         <div className="absolute inset-0 grid place-items-center bg-night/85 p-6">
           <div className="flex max-w-lg flex-col gap-4">
             <h3 className="font-story text-4xl">{passed ? lore.ui.songPassed : lore.ui.songFailed}</h3>
-            <p className="text-lg">{passed ? lore.rhythm[id].success : fill(lore.ui.songNeeds, { percent: Math.round(balance().rhythm.pass * 100) })}</p>
+            <p className="text-lg">{passed ? lore.rhythm[id].success : fill(lore.ui.songNeeds, { percent: Math.round(tuning().rhythm.pass * 100) })}</p>
             <dl className="grid grid-cols-[1fr_auto] gap-x-10 gap-y-1 text-lg">
               <dt>{lore.ui.accuracy}</dt><dd>{Math.round(result.accuracy * 100)} %</dd>
               <dt>{lore.ui.bestCombo}</dt><dd>{result.best}</dd>

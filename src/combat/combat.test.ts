@@ -8,7 +8,7 @@ import { ARENA, attackOf, DODGE_SECONDS, type Hazard, HEART_RADIUS, MIN_WARNING,
 import { BOSS_IDS, type BossId } from './schema'
 
 const texts = lore.combat
-const make = (id: BossId) => new Battle(id, lore.bosses[id], balance().combat, texts, 5)
+const make = (id: BossId) => new Battle(id, lore.bosses[id], balance(false).combat, texts, 5)
 const calm = { pace: 1, shield: 0, fast: false, immune: [] }
 const TURNS = [0, 1, 2, 3, 4, 5]
 
@@ -157,7 +157,7 @@ describe('batalla', () => {
     while (battle.phase === 'intro') battle.advance()
     expect(battle.stance).toBe('calor')
     battle.useItem('helado', 'x')
-    expect(battle.resolve).toBe(100 - Math.round(balance().combat.fair * 1.5))
+    expect(battle.resolve).toBe(100 - Math.round(balance(false).combat.fair * 1.5))
   })
 
   it('un recuerdo solo sirve una vez por combate', () => {

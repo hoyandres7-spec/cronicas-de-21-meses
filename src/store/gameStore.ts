@@ -5,6 +5,7 @@ import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
 import type { RhythmId } from '../rhythm/chart'
 import type { GameState } from '../types/game'
+import { type Balance, balance, STORY_KEY } from './balance'
 import { type BuffId, buffs, isUseful, ITEM_RULES, type ItemId } from './items'
 import { type BiomeId, FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
 
@@ -65,6 +66,7 @@ interface GameStore {
   togglePanel: (panel: Panel) => void
   closePanel: () => void
   setShakeIntensity: (value: number) => void
+  setStory: (on: boolean) => void
   setSaveFailed: (failed: boolean) => void
   /** Devuelve false si el fragmento ya se tenía o no existe. */
   collectFragment: (id: number) => boolean
@@ -102,6 +104,8 @@ interface GameStore {
   /** Avanza la conversación; si hay opciones exige un índice válido. */
   advanceDialogue: (choice?: number) => void
 }
+
+export const isStory = (progress: Progress): boolean => progress.decisions[STORY_KEY] === 'si'
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 
@@ -153,6 +157,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     closePanel: () => set({ panel: null }),
     setShakeIntensity: (value) => set({ shakeIntensity: clamp(value, 1) }),
+    setStory: (on) => get().decide(STORY_KEY, on ? 'si' : 'no'),
     setSaveFailed: (saveFailed) => {
       if (get().saveFailed !== saveFailed) set({ saveFailed })
     },
@@ -323,3 +328,6 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
   }
 })
+
+/** Dificultad vigente según la partida. */
+export const tuning = (): Balance => balance(isStory(useGameStore.getState().progress))

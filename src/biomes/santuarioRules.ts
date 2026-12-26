@@ -3,7 +3,7 @@ import type { Input } from '../engine/Input'
 import type { Light } from '../engine/Lighting'
 import { TILE } from '../engine/TileMap'
 import type { Drawable } from '../engine/TileRenderer'
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 import { buffs } from '../store/items'
 import { FRAGMENT_TOTAL } from '../store/save'
 import type { Vec2 } from '../types/game'
@@ -42,7 +42,7 @@ export class SantuarioRules implements BiomeRules {
 
   update(dt: number, input: Input): void {
     this.time += dt
-    this.shadowTime += dt * (buffs.has('calm') ? 0.4 : 1)
+    this.shadowTime += dt * (buffs.has('calm') ? 0.4 : 1) * tuning().world.obstaclePace
     this.clima.update(dt, input)
     const { x, y } = this.context.player.feet
     for (const lane of SHADOWS) {

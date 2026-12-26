@@ -1,9 +1,10 @@
 import { motion } from 'motion/react'
 import { lore } from '../data/lore'
-import { useGameStore } from '../store/gameStore'
+import { isStory, useGameStore } from '../store/gameStore'
 
 export function PauseMenu() {
-  const { setPaused, transition, setShakeIntensity } = useGameStore.getState()
+  const { setPaused, transition, setShakeIntensity, setStory } = useGameStore.getState()
+  const story = useGameStore((s) => isStory(s.progress))
   const shake = useGameStore((s) => s.shakeIntensity)
   return (
     <motion.div
@@ -25,6 +26,10 @@ export function PauseMenu() {
             onChange={(e) => setShakeIntensity(Number(e.target.value))}
             className="h-11 accent-gold"
           />
+        </label>
+        <label className="flex cursor-pointer items-start gap-3 text-mist">
+          <input type="checkbox" checked={story} onChange={(e) => setStory(e.target.checked)} className="mt-1 size-5 shrink-0 accent-gold" />
+          <span>{lore.ui.storyMode}<span className="block text-sm">{lore.ui.storyHint}</span></span>
         </label>
         <button type="button" autoFocus onClick={() => setPaused(false)} className="game-button">{lore.ui.resume}</button>
         <button type="button" onClick={() => transition('MENU')} className="game-button-quiet">{lore.ui.quit}</button>

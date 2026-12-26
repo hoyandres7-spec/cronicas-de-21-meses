@@ -2,7 +2,10 @@ import { expect, it } from 'vitest'
 import { WALK_SPEED } from '../engine/Player'
 import { TILE, TileMap } from '../engine/TileMap'
 import { BUNCHES, buildFruteria, LANES, TIMED_GATES } from './fruteria'
-import { cartY, MISSION_SECONDS } from './fruteriaRules'
+import { balance } from '../store/balance'
+import { cartY } from './fruteriaRules'
+
+const MISSION_SECONDS = balance(false).world.missionSeconds
 
 const map = new TileMap(buildFruteria())
 

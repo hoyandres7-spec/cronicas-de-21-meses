@@ -44,6 +44,8 @@ export const loreSchema = z.strictObject({
     saveFailed: text,
     continueHint: text,
     use: text,
+    storyMode: text,
+    storyHint: text,
     calm: text,
     talk: text,
     talkHint: text,

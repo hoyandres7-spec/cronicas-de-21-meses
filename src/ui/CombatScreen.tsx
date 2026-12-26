@@ -7,8 +7,7 @@ import { ARENA } from '../combat/hazards'
 import type { BossId } from '../combat/schema'
 import { fill, lore } from '../data/lore'
 import { FixedStep } from '../engine/FixedStep'
-import { balance } from '../store/balance'
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 import { isItem } from '../store/items'
 import type { Vec2 } from '../types/game'
 import { ItemIcon } from './ItemIcon'
@@ -21,7 +20,7 @@ const DIRECTIONS: Record<string, Vec2> = {
 const TUNE_SECONDS = 14
 const TUNE_MARGIN = 0.035
 
-const newBattle = (id: BossId) => new Battle(id, lore.bosses[id], balance().combat, lore.combat, Math.floor(Math.random() * 1e6))
+const newBattle = (id: BossId) => new Battle(id, lore.bosses[id], tuning().combat, lore.combat, Math.floor(Math.random() * 1e6))
 
 function Bar({ label, value, max, color, note }: { label: string; value: number; max: number; color: string; note?: string }) {
   return (
@@ -242,7 +241,7 @@ export function CombatScreen({ id }: { id: BossId }) {
                 <button type="button" className={rich} onClick={() => setMenu('memory')}>{lore.ui.remember}<span className="block text-sm text-mist">{lore.ui.rememberHint}</span></button>
                 <button type="button" className={rich} onClick={() => setMenu('item')}>{lore.ui.item}<span className="block text-sm text-mist">{lore.ui.itemHint}</span></button>
                 <button type="button" className={rich} onClick={() => act(() => battle.guard())}>
-                  {lore.ui.guard}<span className="block text-sm text-mist">{fill(lore.ui.guardHint, { hits: balance().combat.shieldHits })}</span>
+                  {lore.ui.guard}<span className="block text-sm text-mist">{fill(lore.ui.guardHint, { hits: tuning().combat.shieldHits })}</span>
                 </button>
               </div>
             )}

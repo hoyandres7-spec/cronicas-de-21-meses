@@ -6,7 +6,7 @@ import { useGameStore, worldActive } from '../store/gameStore'
 import { FRAGMENT_TOTAL } from '../store/save'
 import { PEDESTALS, safeTile } from './santuario'
 import { MELODIES } from './cine'
-import { NOTE_SECONDS } from './cineRules'
+import { balance } from '../store/balance'
 import { BIOMES, biomeTally, buildBiome, FRAGMENT_RANGE } from './index'
 
 const s = () => useGameStore.getState()
@@ -106,7 +106,7 @@ describe('melodías del cine', () => {
       notes.forEach((note, i) => {
         expect(map.isSolid(note.x, note.y), key).toBe(false)
         const before = notes[i - 1]
-        if (before) expect((Math.hypot(note.x - before.x, note.y - before.y) * TILE) / WALK_SPEED, `${key} nota ${i}`).toBeLessThan(NOTE_SECONDS * 0.85)
+        if (before) expect((Math.hypot(note.x - before.x, note.y - before.y) * TILE) / WALK_SPEED, `${key} nota ${i}`).toBeLessThan(balance(false).world.noteSeconds * 0.85)
       })
       expect(lore.dialogues[`eco-${key.at(-1)}`]).toBeDefined()
     }

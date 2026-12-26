@@ -4,12 +4,10 @@ import { ellipse } from '../engine/canvas'
 import type { Light } from '../engine/Lighting'
 import { TILE } from '../engine/TileMap'
 import type { Drawable } from '../engine/TileRenderer'
-import { useGameStore } from '../store/gameStore'
+import { tuning, useGameStore } from '../store/gameStore'
 import { type Melody, MELODIES, SEATS } from './cine'
 import type { BiomeRules, RuleContext } from './rules'
 
-/** Segundos para llegar a la siguiente nota antes de que la melodía se apague. */
-export const NOTE_SECONDS = 4.5
 const NOTE_COLORS = ['#f4c66a', '#e59a8b', '#9fd8c8', '#c7b3f2'] as const
 
 /** Rastros de notas: hay que tocarlas en orden, sin perder el ritmo. */
@@ -41,7 +39,7 @@ export class CineRules implements BiomeRules {
       }
       const note = melody.notes[step]
       if (!note || Math.hypot((note.x + 0.5) * TILE - x, (note.y + 0.6) * TILE - y) > 22) continue
-      this.left = NOTE_SECONDS
+      this.left = tuning().world.noteSeconds
       this.progress.set(melody.key, step + 1)
       audio.note(note.pitch)
       this.context.particles.emit('glint', (note.x + 0.5) * TILE, note.y * TILE, 10)
