@@ -96,10 +96,29 @@ Para usar hojas de sprites, carga las imágenes antes de `engine.start()` en `sr
 
 ### Música real
 
-- `playTrack(id)` de `src/audio/AudioManager.ts` crea un `Player` por zona. Sustitúyelo por `Tone.Player` y conserva `stop`, `release` y el bus `music`, para que sigan funcionando el fundido y el volumen.
+- `playTrack(id)` en `src/audio/AudioManager.ts` detecta automáticamente archivos opcionales en `public/audio/<id>.mp3` (respetando `import.meta.env.BASE_URL`) mediante una consulta `HEAD` que descarta respuestas `text/html` de reserva de SPA.
+- Si el archivo existe y se decodifica, lo reproduce en bucle con `Tone.Player` (`FilePlayer`), conservando `stop`, `release`, el fundido cruzado de `1.5 s` y el bus `music` (reverb espacial paralela, compresor suave, volumen y limitador a `-1.5 dB`). Si falta o falla, guarda el resultado en caché y hace *fallback* automático a la síntesis procedural con capas dinámicas de `src/audio/music.ts`.
+- Las pistas grabadas se reproducen íntegras (las 4 capas dinámicas de `music.ts` aplican solo al modo procedural).
 - Los efectos pasan por `effect(nombre)`; la lista es `EFFECTS`.
-- El minijuego de ritmo toma el transporte con `setExclusive(true)`. Una canción grabada debe coincidir con el `bpm` y los compases de `src/rhythm/chart.ts`.
+- El minijuego de ritmo toma el transporte con `setExclusive(true)` y usa directamente `src/rhythm/chart.ts` (no `playTrack`). Una canción grabada para ritmo debe coincidir con el `bpm` y los compases exactos de `chart.ts`.
 - Usa solo música con licencia. Las piezas actuales son originales.
+
+| Archivo opcional | Uso | BPM | Compás / pasos | Acorde inicial | Reverb (música / fx) |
+| --- | --- | --- | --- | --- | --- |
+| `public/audio/campus.mp3` | Campus y menú principal | `72` | 4/4 (`8` corcheas) | Am (`[57, 60, 64]`) | `0.24` / `0.14` |
+| `public/audio/fruteria.mp3` | Ruta de la Frutería | `112` | 4/4 (`8` corcheas) | D (`[50, 54, 57]`) | `0.15` / `0.10` |
+| `public/audio/clima.mp3` | Clima | `84` | 4/4 (`8` corcheas) | Em (`[52, 55, 59]`) | `0.30` / `0.18` |
+| `public/audio/cine.mp3` | Cine | `96` | 3/4 o 6/8 (`6` corcheas) | Fmaj7 (`[53, 57, 60, 64]`) | `0.28` / `0.16` |
+| `public/audio/santuario.mp3` | Santuario | `64` | 4/4 (`8` corcheas) | Fmaj7 (`[53, 57, 60, 64]`) | `0.38` / `0.22` |
+| `public/audio/combate.mp3` | Combates contra jefes | `132` | 4/4 (`8` corcheas) | Am (`[45, 48, 52]`) | `0.12` / `0.08` |
+| `public/audio/final.mp3` | Escena final y créditos | `60` | 4/4 (`8` corcheas) | C abierta (`[48, 55, 60, 64]`) | `0.40` / `0.22` |
+
+Canciones del minijuego de ritmo (`src/rhythm/chart.ts`, actualmente sintetizadas sobre el transporte exclusivo):
+
+| Id | BPM | Compases | Duración aprox. |
+| --- | --- | --- | --- |
+| `clic` | `104` | `24` compases (4/4) | `55.4 s` |
+| `latido` | `92` | `8` compases (4/4) | `20.9 s` |
 
 ## Lista de verificación para el despliegue
 

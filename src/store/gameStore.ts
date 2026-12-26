@@ -5,9 +5,17 @@ import { entryNode } from '../dialogue/runner'
 import type { Effect } from '../dialogue/schema'
 import type { RhythmId } from '../rhythm/chart'
 import type { GameState } from '../types/game'
-import { type Balance, balance, STORY_KEY } from './balance'
+import { type Balance, balance, STORY_KEY, STORY_PROMPT_LOSSES } from './balance'
 import { type BuffId, buffs, isUseful, ITEM_RULES, type ItemId } from './items'
-import { type BiomeId, FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress } from './save'
+import {
+  DEFAULT_PREFERENCES,
+  type DialogueTextSize,
+  type GraphicsQuality,
+  readPreferences,
+  type UserPreferences,
+  writePreferences,
+} from './preferences'
+import { type BiomeId, FRAGMENT_TOTAL, MAX_ENERGY, newProgress, type Progress, writeSave } from './save'
 
 const TRANSITIONS: Record<GameState, readonly GameState[]> = {
   MENU: ['EXPLORING'],
@@ -55,6 +63,14 @@ interface GameStore {
   notice: { key: number; text: string } | null
   activeBuffs: BuffId[]
   shakeIntensity: number
+  lowPower: boolean
+  graphicsQuality: GraphicsQuality
+  reducedMotion: boolean
+  dialogueTextSize: DialogueTextSize
+  /** Calibración de latencia de audio en ms (-250 a +250) para audífonos Bluetooth. */
+  audioOffsetMs: number
+  /** Derrotas seguidas por jefe en la sesión actual (en memoria, no altera el guardado). */
+  bossLosses: Partial<Record<BossId, number>>
   saveFailed: boolean
   progress: Progress
   /** Aumenta con cada partida iniciada o cargada; el motor recrea la escena. */
@@ -62,10 +78,17 @@ interface GameStore {
   /** Cambia de estado si la transición es válida; devuelve si se aplicó. */
   transition: (to: GameState) => boolean
   begin: (progress?: Progress) => void
+  /** Carga un progreso importado (p. ej. código C21M-) y lo guarda al instante. */
+  applyImportedProgress: (progress: Progress) => void
   setPaused: (paused: boolean) => void
   togglePanel: (panel: Panel) => void
   closePanel: () => void
   setShakeIntensity: (value: number) => void
+  setLowPower: (value: boolean) => void
+  setGraphicsQuality: (quality: GraphicsQuality) => void
+  setReducedMotion: (on: boolean) => void
+  setDialogueTextSize: (size: DialogueTextSize) => void
+  setAudioOffsetMs: (ms: number) => void
   setStory: (on: boolean) => void
   setSaveFailed: (failed: boolean) => void
   /** Devuelve false si el fragmento ya se tenía o no existe. */
@@ -99,6 +122,8 @@ interface GameStore {
   startRhythm: (id: RhythmId) => boolean
   finishRhythm: (passed: boolean) => void
   startCombat: (id: BossId, needs?: string) => boolean
+  /** Registra una derrota seguida contra un jefe y devuelve el total acumulado. */
+  recordBossLoss: (id: BossId) => number
   /** Descuenta lo usado y guarda la victoria. */
   winCombat: (used: Partial<Record<ItemId, number>>, mamoncillos: number) => void
   leaveCombat: () => void
@@ -109,11 +134,26 @@ interface GameStore {
 
 export const isStory = (progress: Progress): boolean => progress.decisions[STORY_KEY] === 'si'
 
+/** Indica si conviene sugerir con amabilidad el Modo Historia tras varias derrotas seguidas. */
+export const shouldOfferStory = (
+  progress: Progress,
+  bossLosses: Partial<Record<BossId, number>>,
+  id: BossId,
+): boolean => !isStory(progress) && (bossLosses[id] ?? 0) >= STORY_PROMPT_LOSSES
+
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 
 /** El mundo solo avanza al explorar, sin pausa ni paneles abiertos. */
 export const worldActive = (s: Pick<GameStore, 'state' | 'paused' | 'panel' | 'transit'>): boolean =>
   s.state === 'EXPLORING' && !s.paused && s.panel === null && s.transit === null
+
+function initialPreferences(): UserPreferences {
+  try {
+    return readPreferences(window.localStorage)
+  } catch {
+    return DEFAULT_PREFERENCES
+  }
+}
 
 export const useGameStore = create<GameStore>()((set, get) => {
   const enterNode = (id: string, node: string) => {
@@ -121,6 +161,21 @@ export const useGameStore = create<GameStore>()((set, get) => {
     set({ dialogue: { id, node } })
   }
   const patch = (change: Partial<Progress>) => set({ progress: { ...get().progress, ...change } })
+  const savePrefs = (change: Partial<UserPreferences>) => {
+    const next: UserPreferences = {
+      graphicsQuality: get().graphicsQuality,
+      reducedMotion: get().reducedMotion,
+      dialogueTextSize: get().dialogueTextSize,
+      ...change,
+    }
+    set(next)
+    try {
+      writePreferences(window.localStorage, next)
+    } catch {
+      // Sin acceso a localStorage las preferencias no persisten.
+    }
+  }
+  const startPrefs = initialPreferences()
   return {
     state: 'MENU',
     paused: false,
@@ -136,6 +191,10 @@ export const useGameStore = create<GameStore>()((set, get) => {
     notice: null,
     activeBuffs: [],
     shakeIntensity: 1,
+    lowPower: false,
+    ...startPrefs,
+    audioOffsetMs: 0,
+    bossLosses: {},
     saveFailed: false,
     progress: newProgress(),
     session: 0,
@@ -147,8 +206,36 @@ export const useGameStore = create<GameStore>()((set, get) => {
     begin: (progress = newProgress()) => {
       if (get().state === 'MENU') {
         buffs.clear()
-        set({ activeBuffs: [], notice: null, transit: null, mission: null, showTitle: true, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
+        set({ activeBuffs: [], bossLosses: {}, notice: null, transit: null, mission: null, showTitle: true, state: 'EXPLORING', paused: false, panel: null, progress, session: get().session + 1 })
       }
+    },
+    applyImportedProgress: (progress) => {
+      buffs.clear()
+      let saved = false
+      try {
+        saved = writeSave(window.localStorage, progress)
+      } catch {
+        saved = false
+      }
+      set({
+        state: 'EXPLORING',
+        paused: false,
+        panel: null,
+        dialogue: null,
+        puzzle: null,
+        rhythm: null,
+        combat: null,
+        transit: null,
+        mission: null,
+        climate: null,
+        activeBuffs: [],
+        bossLosses: {},
+        saveFailed: !saved,
+        showTitle: true,
+        notice: { key: (get().notice?.key ?? 0) + 1, text: lore.ui.saveImported },
+        progress,
+        session: get().session + 1,
+      })
     },
     setPaused: (paused) => {
       if (get().state !== 'MENU' && get().paused !== paused) set({ paused, panel: null })
@@ -159,6 +246,11 @@ export const useGameStore = create<GameStore>()((set, get) => {
     },
     closePanel: () => set({ panel: null }),
     setShakeIntensity: (value) => set({ shakeIntensity: clamp(value, 1) }),
+    setLowPower: (lowPower) => set({ lowPower }),
+    setGraphicsQuality: (graphicsQuality) => savePrefs({ graphicsQuality }),
+    setReducedMotion: (reducedMotion) => savePrefs({ reducedMotion }),
+    setDialogueTextSize: (dialogueTextSize) => savePrefs({ dialogueTextSize }),
+    setAudioOffsetMs: (ms) => set({ audioOffsetMs: Math.min(250, Math.max(-250, Math.round(ms))) }),
     setStory: (on) => get().decide(STORY_KEY, on ? 'si' : 'no'),
     setSaveFailed: (saveFailed) => {
       if (get().saveFailed !== saveFailed) set({ saveFailed })
@@ -303,9 +395,16 @@ export const useGameStore = create<GameStore>()((set, get) => {
       set({ combat: id })
       return true
     },
+    recordBossLoss: (id) => {
+      const next = (get().bossLosses[id] ?? 0) + 1
+      set({ bossLosses: { ...get().bossLosses, [id]: next } })
+      return next
+    },
     winCombat: (used, mamoncillos) => {
       const id = get().combat
       if (!id || !get().transition('EXPLORING')) return
+      const { [id]: _, ...restLosses } = get().bossLosses
+      set({ bossLosses: restLosses })
       for (const [item, amount] of Object.entries(used)) get().changeItem(item, -amount)
       get().addMamoncillos(-mamoncillos)
       get().decide(`jefe/${id}`, 'superado')

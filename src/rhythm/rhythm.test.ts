@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useGameStore } from '../store/gameStore'
 import { notesOf, RHYTHM_IDS, SONGS, songSeconds } from './chart'
 import { laneOf, rate, Score } from './judge'
+import { beatPulse, highwayRow, makeHighwayLayout, perspectiveDepth, RhythmGame } from './RhythmGame'
 
 const windows = { perfect: 0.05, good: 0.11 }
 const note = (time: number, lane = 0) => ({ time, lane, pitch: 440 })
@@ -72,4 +73,62 @@ it('superar la canción abre el portal y da su fragmento una sola vez', () => {
   expect(s().state).toBe('EXPLORING')
   expect(s().progress.fragments).toEqual([15])
   expect(s().progress.decisions['ritmo/clic']).toBe('superado')
+})
+
+describe('perspectiva, pulso BPM y calibración de latencia', () => {
+  it('calcula profundidad y carriles crecientes desde el horizonte hasta la línea', () => {
+    const layout = makeHighwayLayout(1280, 720)
+    const top = highwayRow(layout, 0)
+    const mid = highwayRow(layout, 0.5)
+    const hit = highwayRow(layout, 1)
+    expect(perspectiveDepth(0)).toBe(0)
+    expect(perspectiveDepth(1)).toBe(1)
+    expect(top.y).toBeLessThan(mid.y)
+    expect(mid.y).toBeLessThan(hit.y)
+    expect(top.halfW).toBeLessThan(mid.halfW)
+    expect(mid.halfW).toBeLessThan(hit.halfW)
+    expect(hit.scale).toBe(1)
+  })
+
+  it('beatPulse alcanza 1 en cada pulso del BPM y decae suavemente', () => {
+    const beat = 60 / SONGS.clic.bpm
+    expect(beatPulse(0, SONGS.clic.bpm)).toBeCloseTo(1, 5)
+    expect(beatPulse(beat, SONGS.clic.bpm)).toBeCloseTo(1, 5)
+    expect(beatPulse(beat * 0.5, SONGS.clic.bpm)).toBeLessThan(0.2)
+  })
+
+  it('audioOffsetMs se acota a [-250, 250] ms y compensa el reloj de RhythmGame', () => {
+    const s = useGameStore.getState()
+    s.setAudioOffsetMs(420)
+    expect(useGameStore.getState().audioOffsetMs).toBe(250)
+    s.setAudioOffsetMs(-999)
+    expect(useGameStore.getState().audioOffsetMs).toBe(-250)
+    s.setAudioOffsetMs(84.6)
+    expect(useGameStore.getState().audioOffsetMs).toBe(85)
+    s.setAudioOffsetMs(0)
+
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: false }),
+      devicePixelRatio: 1,
+    })
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+
+    const canvas = {
+      clientWidth: 800,
+      clientHeight: 600,
+      width: 800,
+      height: 600,
+      getContext: () => ({}),
+    } as unknown as HTMLCanvasElement
+
+    let offset = 0
+    const game = new RhythmGame(canvas, SONGS.latido, windows, () => offset)
+    const t0 = game.time
+    offset = 120
+    const tShifted = game.time
+    expect(t0 - tShifted).toBeCloseTo(0.12, 2)
+    game.dispose()
+    vi.unstubAllGlobals()
+  })
 })

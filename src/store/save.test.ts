@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useGameStore, worldActive } from './gameStore'
-import { CORRUPT_KEY, newProgress, readSave, SAVE_KEY, writeSave } from './save'
+import { DEFAULT_PREFERENCES, PREFERENCES_KEY, readPreferences, writePreferences } from './preferences'
+import { CORRUPT_KEY, exportSaveCode, importSaveCode, newProgress, readSave, SAVE_KEY, writeSave } from './save'
 
 function memory(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
@@ -41,6 +42,59 @@ describe('guardado', () => {
     const storage = { getItem: fail, setItem: fail, removeItem: fail }
     expect(readSave(storage)).toBeNull()
     expect(writeSave(storage, newProgress())).toBe(false)
+  })
+})
+
+describe('código portable de partida', () => {
+  it('exporta e importa con tildes, saltos de línea y fidelidad exacta', () => {
+    const progress = {
+      ...newProgress(),
+      biome: 'santuario' as const,
+      position: { x: 240.5, y: 312.25 },
+      fragments: [1, 7, 15, 21],
+      mamoncillos: 14,
+      inventory: { cafe: 2, helado: 1 },
+      decisions: { 'visita/fruteria': 'si', nota: 'corazón cálido ñandú' },
+      energy: 82,
+      playSeconds: 1842.75,
+    }
+    const code = exportSaveCode(progress)
+    expect(code.startsWith('C21M-')).toBe(true)
+    const wrapped = `${code.slice(0, 40)}\n  ${code.slice(40, 90)}\t${code.slice(90)}`
+    expect(importSaveCode(wrapped)).toEqual({ ok: true, progress })
+  })
+
+  it('detecta formato inválido, checksum alterado y datos no válidos', () => {
+    expect(importSaveCode('hola')).toEqual({ ok: false, error: 'format' })
+    expect(importSaveCode('C21M-sinchecksum')).toEqual({ ok: false, error: 'format' })
+
+    const code = exportSaveCode(newProgress())
+    const altered = `${code.slice(0, 12)}${code[12] === 'A' ? 'B' : 'A'}${code.slice(13)}`
+    expect(importSaveCode(altered)).toEqual({ ok: false, error: 'checksum' })
+
+    const badPayload = btoa(JSON.stringify({ version: 2, progress: newProgress() }))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+    let hash = 0x811c9dc5
+    for (let i = 0; i < badPayload.length; i++) {
+      hash ^= badPayload.charCodeAt(i)
+      hash = Math.imul(hash, 0x01000193)
+    }
+    const badCode = `C21M-${badPayload}.${(hash >>> 0).toString(16).padStart(8, '0')}`
+    expect(importSaveCode(badCode)).toEqual({ ok: false, error: 'invalid' })
+  })
+})
+
+describe('preferencias locales', () => {
+  it('lee, guarda y degrada de forma segura si el dato está dañado', () => {
+    const storage = memory()
+    expect(readPreferences(storage)).toEqual(DEFAULT_PREFERENCES)
+
+    const custom = { graphicsQuality: 'medium' as const, reducedMotion: true, dialogueTextSize: 'xlarge' as const }
+    writePreferences(storage, custom)
+    expect(readPreferences(storage)).toEqual(custom)
+
+    const broken = memory({ [PREFERENCES_KEY]: JSON.stringify({ graphicsQuality: 'ultra' }) })
+    expect(readPreferences(broken)).toEqual(DEFAULT_PREFERENCES)
   })
 })
 
@@ -89,5 +143,16 @@ describe('progreso', () => {
     expect(store().panel).toBeNull()
     store().togglePanel('codex')
     expect(store().panel).toBeNull()
+  })
+
+  it('applyImportedProgress reemplaza la sesión actual y cierra la pausa', () => {
+    const beforeSession = store().session
+    store().setPaused(true)
+    const imported = { ...newProgress(), biome: 'cine' as const, fragments: [1, 2, 3], mamoncillos: 4 }
+    store().applyImportedProgress(imported)
+    expect(store().state).toBe('EXPLORING')
+    expect(store().paused).toBe(false)
+    expect(store().session).toBe(beforeSession + 1)
+    expect(store().progress).toEqual(imported)
   })
 })

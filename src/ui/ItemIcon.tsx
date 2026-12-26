@@ -8,6 +8,6 @@ const ART: Record<ItemId, React.ReactNode> = {
   bolsa: <><path d="M15 18h26q5 14 1 31h-28q-4-17 1-31" fill="#c9584f" /><path d="M22 8h12v10h-12z" fill="#97403f" /><path d="M20 26h16M20 33h16M20 40h16" stroke="#e59a8b" strokeWidth="2.5" strokeLinecap="round" /></>,
 }
 
-export function ItemIcon({ id }: { id: ItemId }) {
-  return <svg viewBox="0 0 56 56" aria-hidden="true" className="size-14">{ART[id]}</svg>
+export function ItemIcon({ id, className = 'size-14' }: { id: ItemId; className?: string }) {
+  return <svg viewBox="0 0 56 56" aria-hidden="true" className={className}>{ART[id]}</svg>
 }

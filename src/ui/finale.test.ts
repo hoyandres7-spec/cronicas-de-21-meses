@@ -37,3 +37,12 @@ it('el final se puede volver a ver desde el árbol', () => {
   s().touchHeart()
   expect(s().state).toBe('ENDING')
 })
+
+it('las palabras de constelación del final generan trazos válidos sin alterar finale.ts', () => {
+  expect(RISE_SECONDS).toBe(15)
+  const mid = finaleAt(11.9)
+  expect(mid.camera).toBe(1)
+  expect(mid.line).toBeGreaterThan(0)
+  expect(mid.line).toBeLessThan(1)
+  expect(lore.constellation).toHaveLength(3)
+})

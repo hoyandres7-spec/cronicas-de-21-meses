@@ -1,11 +1,16 @@
-import type { ParticleKind } from '../engine/Particles'
+import {
+  BIOME_PARTICLE_PRESETS,
+  CLIMA_HOT_WEATHER,
+  SANTUARIO_HOT_WEATHER,
+  type WeatherEntry,
+} from '../engine/Particles'
 import type { BiomeId } from '../store/save'
 
 export interface Atmosphere {
   color: string
   /** Opacidad de la oscuridad, de 0 a 1. */
   darkness: number
-  weather: readonly { kind: ParticleKind; rate: number }[]
+  weather: readonly WeatherEntry[]
 }
 
 export interface Palette {
@@ -19,7 +24,7 @@ export interface Theme { atmosphere: Atmosphere; palette: Palette }
 
 export const THEMES: Record<BiomeId, Theme> = {
   campus: {
-    atmosphere: { color: '#080c20', darkness: 0.64, weather: [{ kind: 'dust', rate: 5 }, { kind: 'petal', rate: 4 }] },
+    atmosphere: { color: '#080c20', darkness: 0.64, weather: BIOME_PARTICLE_PRESETS.campus },
     palette: {
       grass: '#1b3040', blade: '#27434e', path: '#3a4056', pathDots: ['#31374b', '#484f69'],
       plaza: '#434a66', plazaTiles: ['#3f4661', '#485070'], seam: '#353b54',
@@ -28,7 +33,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     },
   },
   fruteria: {
-    atmosphere: { color: '#5a2d18', darkness: 0.08, weather: [{ kind: 'petal', rate: 6 }, { kind: 'dust', rate: 5 }] },
+    atmosphere: { color: '#5a2d18', darkness: 0.08, weather: BIOME_PARTICLE_PRESETS.fruteria },
     palette: {
       grass: '#7fa653', blade: '#99bd62', path: '#cfa873', pathDots: ['#b98f5e', '#dfbf8c'],
       plaza: '#c98f6b', plazaTiles: ['#c28662', '#d39c78'], seam: '#a97152',
@@ -37,7 +42,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     },
   },
   clima: {
-    atmosphere: { color: '#0d2138', darkness: 0.3, weather: [{ kind: 'snow', rate: 22 }] },
+    atmosphere: { color: '#0d2138', darkness: 0.3, weather: BIOME_PARTICLE_PRESETS.clima },
     palette: {
       grass: '#8fb0c6', blade: '#b7d1de', path: '#6f8ea9', pathDots: ['#5f7d98', '#86a4bb'],
       plaza: '#7a92b0', plazaTiles: ['#738aa8', '#8aa1bc'], seam: '#61799a',
@@ -46,7 +51,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     },
   },
   cine: {
-    atmosphere: { color: '#140a22', darkness: 0.6, weather: [{ kind: 'dust', rate: 8 }] },
+    atmosphere: { color: '#140a22', darkness: 0.6, weather: BIOME_PARTICLE_PRESETS.cine },
     palette: {
       grass: '#3b2440', blade: '#523356', path: '#5e3447', pathDots: ['#4f2a3c', '#754459'],
       plaza: '#6b3340', plazaTiles: ['#632d3a', '#793d4a'], seam: '#4c222f',
@@ -55,7 +60,7 @@ export const THEMES: Record<BiomeId, Theme> = {
     },
   },
   santuario: {
-    atmosphere: { color: '#060a24', darkness: 0.6, weather: [{ kind: 'petal', rate: 7 }, { kind: 'dust', rate: 6 }] },
+    atmosphere: { color: '#060a24', darkness: 0.6, weather: BIOME_PARTICLE_PRESETS.santuario },
     palette: {
       grass: '#1f3f4e', blade: '#33605f', path: '#4a5680', pathDots: ['#3f4a72', '#5f6c98'],
       plaza: '#54608e', plazaTiles: ['#4d5985', '#626f9e'], seam: '#3e4870',
@@ -67,7 +72,7 @@ export const THEMES: Record<BiomeId, Theme> = {
 
 /** La misma zona del clima en Modo Calor. */
 export const CLIMA_HOT: Theme = {
-  atmosphere: { color: '#6b2c10', darkness: 0.1, weather: [{ kind: 'dust', rate: 14 }] },
+  atmosphere: { color: '#6b2c10', darkness: 0.1, weather: CLIMA_HOT_WEATHER },
   palette: {
     grass: '#c98f3f', blade: '#e0ac55', path: '#d9a561', pathDots: ['#c18c4b', '#ecc381'],
     plaza: '#cf8a4c', plazaTiles: ['#c47f43', '#dc9b5c'], seam: '#a9652f',
@@ -79,7 +84,7 @@ export const CLIMA_HOT: Theme = {
 const { santuario } = THEMES
 /** El Santuario cuando Vanesa llama al calor. */
 export const SANTUARIO_HOT: Theme = {
-  atmosphere: { ...santuario.atmosphere, color: '#2a1020', darkness: 0.5 },
+  atmosphere: { ...santuario.atmosphere, color: '#2a1020', darkness: 0.5, weather: SANTUARIO_HOT_WEATHER },
   palette: {
     ...santuario.palette, grass: '#4b4a45', blade: '#77684b', edge: '#5b4c40', path: '#7d6470', pathDots: ['#6d5562', '#967a83'],
     plaza: '#876a72', plazaTiles: ['#7c6069', '#997a80'], seam: '#664d57', water: '#1c4f78', ripple: '#5b9cc0',

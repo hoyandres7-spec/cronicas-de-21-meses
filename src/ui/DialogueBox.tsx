@@ -15,8 +15,16 @@ export function DialogueBox() {
   return <Line key={`${current.id}/${current.node}`} node={node} paused={paused} />
 }
 
+const TEXT_SIZES = {
+  normal: { body: 'text-lg leading-relaxed sm:text-xl', speaker: 'text-xl', choice: 'text-lg' },
+  large: { body: 'text-xl leading-relaxed sm:text-2xl', speaker: 'text-2xl', choice: 'text-lg sm:text-xl' },
+  xlarge: { body: 'text-2xl leading-relaxed sm:text-[1.65rem]', speaker: 'text-2xl sm:text-[1.65rem]', choice: 'text-xl' },
+} as const
+
 function Line({ node, paused }: { node: DialogueNode; paused: boolean }) {
   const reduced = useReducedMotion() === true
+  const dialogueTextSize = useGameStore((s) => s.dialogueTextSize)
+  const sizeClass = TEXT_SIZES[dialogueTextSize]
   const speaker = lore.speakers[node.speaker]
   const times = useMemo(() => revealTimes(node.text, node.speed), [node])
   const elapsed = useRef(0)
@@ -35,7 +43,7 @@ function Line({ node, paused }: { node: DialogueNode; paused: boolean }) {
       const count = visibleCount(times, elapsed.current)
       setShown((before) => {
         const code = node.text.charCodeAt(count - 1)
-        if (count > before && /[\p{L}\p{N}]/u.test(String.fromCharCode(code))) audio.letter(speaker?.pitch ?? 300, code)
+        if (count > before && /[\p{L}\p{N}]/u.test(String.fromCharCode(code))) audio.letter(speaker?.pitch ?? 300, code, node.speaker)
         return Math.max(before, count)
       })
       frame = requestAnimationFrame(tick)
@@ -71,13 +79,13 @@ function Line({ node, paused }: { node: DialogueNode; paused: boolean }) {
       aria-label={speaker?.name}
       initial={{ y: reduced ? 0 : 12, opacity: 0.6 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.15 }}
       onClick={() => !choices && advance()}
-      className="absolute inset-x-3 bottom-3 mx-auto flex max-w-4xl cursor-pointer items-start gap-5 rounded-xl border-2 border-dusk bg-night/95 p-4 sm:p-5"
+      className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto flex max-w-4xl cursor-pointer items-start gap-4 rounded-xl border-2 border-dusk bg-night/95 p-4 sm:gap-5 sm:p-5"
     >
-      <Portrait speaker={node.speaker} mood={node.mood} />
+      <Portrait speaker={node.speaker} mood={node.mood} talking={!done && !paused} />
       <div className="flex min-h-32 flex-1 flex-col">
-        <h2 className="font-story text-xl text-gold">{speaker?.name}</h2>
+        <h2 className={`font-story text-gold ${sizeClass.speaker}`}>{speaker?.name}</h2>
         <p className="sr-only" aria-live="polite">{node.text}</p>
-        <p aria-hidden="true" className="mt-1 text-lg leading-relaxed sm:text-xl">
+        <p aria-hidden="true" className={`mt-1 ${sizeClass.body}`}>
           {node.text.slice(0, shown)}<span className="invisible">{node.text.slice(shown)}</span>
         </p>
         {done && choices && (
@@ -86,7 +94,7 @@ function Line({ node, paused }: { node: DialogueNode; paused: boolean }) {
               <li key={choice.text}>
                 <button
                   type="button" onMouseEnter={() => setSelected(i)} onClick={() => advance(i)}
-                  className={`min-h-11 w-full cursor-pointer rounded-md px-4 py-2 text-left text-lg ${i === selected ? 'bg-gold text-night' : 'bg-dusk'}`}
+                  className={`min-h-11 w-full cursor-pointer rounded-md px-4 py-2 text-left ${sizeClass.choice} ${i === selected ? 'bg-gold text-night' : 'bg-dusk'}`}
                 >
                   {choice.text}
                 </button>

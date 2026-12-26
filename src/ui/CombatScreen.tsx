@@ -1,13 +1,15 @@
-import { motion } from 'motion/react'
-import { type PointerEvent, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { Sparkles } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { type PointerEvent, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { audio } from '../audio/AudioManager'
 import { type Dial, drawBattle, VIEW } from '../combat/arenaView'
 import { ARMOR, Battle, COMBAT_ITEMS } from '../combat/Battle'
-import { ARENA } from '../combat/hazards'
+import { FloatingNumbers, HITSTOP } from '../combat/combatFeedback'
+import { ARENA, type Element } from '../combat/hazards'
 import type { BossId } from '../combat/schema'
 import { fill, lore } from '../data/lore'
 import { FixedStep } from '../engine/FixedStep'
-import { tuning, useGameStore } from '../store/gameStore'
+import { shouldOfferStory, tuning, useGameStore } from '../store/gameStore'
 import { isItem } from '../store/items'
 import type { Vec2 } from '../types/game'
 import { ItemIcon } from './ItemIcon'
@@ -19,42 +21,181 @@ const DIRECTIONS: Record<string, Vec2> = {
 }
 const TUNE_SECONDS = 14
 const TUNE_MARGIN = 0.035
+const ARENA_LEFT = (VIEW.w - ARENA.w) / 2
 
 const newBattle = (id: BossId) => new Battle(id, lore.bosses[id], tuning().combat, lore.combat, Math.floor(Math.random() * 1e6))
 
-function Bar({ label, value, max, color, note }: { label: string; value: number; max: number; color: string; note?: string }) {
+interface BarProps {
+  label: string
+  value: number
+  max: number
+  color: string
+  trailColor: string
+  note?: string
+  pips?: number
+  maxPips?: number
+}
+
+function Bar({ label, value, max, color, trailColor, note, pips, maxPips }: BarProps) {
+  const reduced = useReducedMotion() === true
+  const ratio = Math.max(0, Math.min(1, value / max))
+
   return (
     <div className="w-[min(18rem,42vw)] text-shadow-hud">
-      <p className="text-lg max-sm:text-sm">{label}</p>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)} className="mt-1 h-4 overflow-hidden rounded-full border border-mist/60 bg-night/70">
-        <motion.div className={`h-full origin-left ${color}`} initial={false} animate={{ scaleX: value / max }} transition={{ duration: 0.3 }} />
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="truncate text-lg max-sm:text-sm">{label}</p>
+        <span className="shrink-0 font-mono text-xs text-mist/90">{Math.round(value)}/{max}</span>
       </div>
-      {note && <p className="mt-1 text-sm">{note}</p>}
+      <div
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={Math.round(value)}
+        className="relative mt-1 h-4 overflow-hidden rounded-full border border-mist/60 bg-night/80"
+      >
+        {/* Sombra roja retardada que muestra el daño recién recibido. */}
+        <motion.div
+          aria-hidden="true"
+          className={`absolute inset-y-0 left-0 w-full origin-left ${trailColor}`}
+          initial={false}
+          animate={{ scaleX: ratio }}
+          transition={{ duration: reduced ? 0 : 0.55, delay: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+        />
+        <motion.div
+          className={`relative h-full w-full origin-left ${color}`}
+          initial={false}
+          animate={{ scaleX: ratio }}
+          transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }}
+        />
+      </div>
+      {(note || maxPips) && (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          {maxPips !== undefined && pips !== undefined && (
+            <span aria-hidden="true" className="inline-flex items-center gap-1">
+              {Array.from({ length: maxPips }, (_, i) => (
+                <span
+                  key={i}
+                  className={`inline-block size-2.5 rotate-45 border transition-colors duration-200 ${
+                    i < pips ? 'border-moon/80 bg-[#8fd3f7]' : 'border-mist/40 bg-transparent'
+                  }`}
+                />
+              ))}
+            </span>
+          )}
+          {note && <span>{note}</span>}
+        </div>
+      )}
     </div>
   )
 }
 
 export function CombatScreen({ id }: { id: BossId }) {
+  const reduced = useReducedMotion() === true
   const [battle, setBattle] = useState(() => newBattle(id))
   const [menu, setMenu] = useState<Menu>('root')
+  const [activeClimate, setActiveClimate] = useState<Element>('frio')
+  const [offerDismissed, setOfferDismissed] = useState(false)
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const progress = useGameStore((s) => s.progress)
+  const bossLosses = useGameStore((s) => s.bossLosses)
   const canvas = useRef<HTMLCanvasElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const pointer = useRef<Vec2 | null>(null)
+  const hitstopRef = useRef(0)
+  const floatersRef = useRef(new FloatingNumbers())
+  const recordedDefeatRef = useRef<Battle | null>(null)
   const { phase } = battle
 
+  useEffect(() => {
+    if (phase === 'defeat' && recordedDefeatRef.current !== battle) {
+      recordedDefeatRef.current = battle
+      useGameStore.getState().recordBossLoss(id)
+    }
+  }, [phase, battle, id])
+
+  const showStoryOffer = phase === 'defeat' && !offerDismissed && shouldOfferStory(progress, bossLosses, id)
+
+  const toggleThermal = useCallback(() => {
+    const arena = battle.arena
+    if (battle.id !== 'nino' || !arena) return
+    arena.toggleClimate()
+    setActiveClimate(arena.climate)
+    audio.effect('climate')
+    const isHot = arena.climate === 'calor'
+    floatersRef.current.spawn({
+      text: isHot ? lore.ui.hot : lore.ui.cold,
+      x: ARENA_LEFT + arena.heart.x,
+      y: VIEW.arenaTop + arena.heart.y - 12,
+      color: isHot ? '#ffbe70' : '#a8e6ff',
+      vy: -34,
+      gravity: 50,
+      life: 0.72,
+      size: 11,
+    })
+  }, [battle])
+
   const act = (action: () => void) => {
+    const prevResolve = battle.resolve
+    const prevCalm = battle.calm
+    const prevArmor = battle.armor
     action()
+    const dmg = prevResolve - battle.resolve
+    const heal = battle.calm - prevCalm
+    const armorBroken = id === 'nino' && prevArmor > 0 && battle.armor === 0
+    const calmMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (dmg > 0) {
+      if (!calmMotion) hitstopRef.current = Math.max(hitstopRef.current, armorBroken ? HITSTOP.armorBreak : HITSTOP.bossHit)
+      const jitter = (Math.random() - 0.5) * 26
+      floatersRef.current.spawn({
+        text: `-${dmg}`,
+        x: VIEW.w / 2 + jitter,
+        y: 52,
+        vx: jitter * 0.65,
+        vy: armorBroken || dmg >= 20 ? -64 : -52,
+        gravity: 128,
+        color: armorBroken ? '#ffe07a' : dmg >= 20 ? '#fff4b8' : '#b9c3e2',
+        size: armorBroken ? 17 : dmg >= 20 ? 15 : 13,
+      })
+    }
+    if (armorBroken) {
+      floatersRef.current.spawn({
+        text: '✦',
+        x: VIEW.w / 2,
+        y: 38,
+        vy: -38,
+        gravity: 40,
+        color: '#8fd3f7',
+        size: 16,
+        life: 0.85,
+      })
+    }
+    if (heal > 0) {
+      floatersRef.current.spawn({
+        text: `+${heal}`,
+        x: 78,
+        y: 86,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -40,
+        gravity: 48,
+        color: '#a9e87e',
+        size: 14,
+        life: 0.95,
+      })
+    }
+
     setMenu('root')
     refresh()
   }
+
   const advance = () => {
     if (battle.phase === 'victory' && battle.lines.length === 1) {
       useGameStore.getState().winCombat(battle.usedItems, battle.offered ? 1 : 0)
       return
     }
     battle.advance()
+    if (battle.arena && id === 'nino') setActiveClimate(battle.arena.climate)
     refresh()
   }
 
@@ -66,6 +207,8 @@ export function CombatScreen({ id }: { id: BossId }) {
     const held = new Set<string>()
     const clock = new FixedStep()
     const labels = { hot: lore.ui.hot, cold: lore.ui.cold }
+    const floaters = floatersRef.current
+    floaters.clear()
     let dial: Dial | null = null
     let time = 0
     let last = performance.now()
@@ -92,16 +235,59 @@ export function CombatScreen({ id }: { id: BossId }) {
     }
     const step = (dt: number) => {
       const { arena } = battle
+      floaters.update(dt)
       if (battle.phase === 'dodge' && arena) {
+        const prevCalm = battle.calm
         const event = arena.update(dt, direction())
         if (event === 'hit') {
           battle.hit()
+          const lost = Math.max(0, prevCalm - battle.calm)
           audio.effect('hit')
+          floaters.spawn({
+            text: `-${lost}`,
+            x: ARENA_LEFT + arena.heart.x,
+            y: VIEW.arenaTop + arena.heart.y - 8,
+            vx: (Math.random() - 0.5) * 24,
+            vy: -54,
+            gravity: 124,
+            color: '#ff7a85',
+            size: 14,
+          })
           if (!calmMotion) {
+            hitstopRef.current = Math.max(hitstopRef.current, HITSTOP.playerHit)
             const s = 7 * useGameStore.getState().shakeIntensity
-            element.animate([{ transform: `translate(${s}px,${-s / 2}px)` }, { transform: `translate(${-s}px,${s / 2}px)` }, { transform: 'none' }], 200)
+            element.animate(
+              [{ transform: `translate(${s}px,${-s / 2}px)` }, { transform: `translate(${-s}px,${s / 2}px)` }, { transform: 'none' }],
+              200,
+            )
           }
-        } else if (event) audio.effect(event === 'shield' ? 'shield' : 'climate')
+        } else if (event === 'shield') {
+          audio.effect('shield')
+          if (!calmMotion) hitstopRef.current = Math.max(hitstopRef.current, HITSTOP.shield)
+          floaters.spawn({
+            text: '✦',
+            x: ARENA_LEFT + arena.heart.x,
+            y: VIEW.arenaTop + arena.heart.y - 10,
+            vy: -40,
+            gravity: 50,
+            color: '#d9ccff',
+            size: 13,
+            life: 0.65,
+          })
+        } else if (event === 'neutral') {
+          audio.effect('climate')
+          if (!calmMotion) hitstopRef.current = Math.max(hitstopRef.current, HITSTOP.shield)
+          floaters.spawn({
+            text: '✦',
+            x: ARENA_LEFT + arena.heart.x,
+            y: VIEW.arenaTop + arena.heart.y - 10,
+            vy: -42,
+            gravity: 48,
+            color: '#7fcfc0',
+            size: 13,
+            life: 0.7,
+          })
+        }
         if (arena.done && battle.phase === 'dodge') battle.finishDodge()
         if (event || arena.done) refresh()
       } else if (battle.phase === 'tune') {
@@ -122,9 +308,15 @@ export function CombatScreen({ id }: { id: BossId }) {
       frame = requestAnimationFrame(draw)
       const delta = (now - last) / 1000
       last = now
+      const clamped = Math.min(0.05, Math.max(0, delta))
       if (!useGameStore.getState().paused) {
-        time += Math.min(0.05, delta)
-        clock.advance(delta, step)
+        if (hitstopRef.current > 0) {
+          // Micro-pausa de impacto (40–58 ms): congela la simulación manteniendo vivo el destello.
+          hitstopRef.current = Math.max(0, hitstopRef.current - clamped)
+        } else {
+          time += clamped
+          clock.advance(delta, step)
+        }
       }
       const ratio = window.devicePixelRatio || 1
       const w = Math.round(element.clientWidth * ratio)
@@ -139,6 +331,7 @@ export function CombatScreen({ id }: { id: BossId }) {
       ctx.fillRect(0, 0, w, h)
       ctx.setTransform(scale, 0, 0, scale, (w - VIEW.w * scale) / 2, 0)
       drawBattle(ctx, battle, time, dial, labels)
+      floaters.render(ctx)
     }
     const onDown = (event: KeyboardEvent) => {
       if (useGameStore.getState().paused || event.ctrlKey || event.metaKey || event.altKey) return
@@ -148,7 +341,9 @@ export function CombatScreen({ id }: { id: BossId }) {
           event.preventDefault()
           pointer.current = null
           held.add(event.code)
-        } else if (event.code === 'KeyQ' && !event.repeat && battle.id === 'nino') battle.arena?.toggleClimate()
+        } else if (event.code === 'KeyQ' && !event.repeat && battle.id === 'nino') {
+          toggleThermal()
+        }
         return
       }
       const buttons = [...(panel.current?.querySelectorAll('button') ?? [])].filter((b) => !b.disabled)
@@ -178,7 +373,7 @@ export function CombatScreen({ id }: { id: BossId }) {
       window.removeEventListener('blur', onBlur)
       document.removeEventListener('visibilitychange', onHide)
     }
-  }, [battle])
+  }, [battle, toggleThermal])
 
   const track = (event: PointerEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -211,16 +406,55 @@ export function CombatScreen({ id }: { id: BossId }) {
         onPointerUp={() => { pointer.current = null }} onPointerCancel={() => { pointer.current = null }}
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between gap-4 p-4">
-        <Bar label={`Vanesa: ${lore.ui.calm}`} value={battle.calm} max={battle.maxCalm} color="bg-leaf" />
         <Bar
-          label={`${battle.boss.name}: ${battle.boss.bar}`} value={battle.resolve} max={100} color="bg-ember"
+          label={`Vanesa: ${lore.ui.calm}`}
+          value={battle.calm}
+          max={battle.maxCalm}
+          color="bg-leaf"
+          trailColor="bg-[#dc3545]"
+        />
+        <Bar
+          label={`${battle.boss.name}: ${battle.boss.bar}`}
+          value={battle.resolve}
+          max={100}
+          color="bg-ember"
+          trailColor="bg-[#ff2e4c]"
           note={id === 'nino' ? `${lore.ui.armorLabel}: ${battle.armor} / ${ARMOR}. ${stance}` : undefined}
+          pips={id === 'nino' ? battle.armor : undefined}
+          maxPips={id === 'nino' ? ARMOR : undefined}
         />
       </div>
       {phase === 'dodge' && (
         <div className="absolute bottom-3 left-4 flex items-end gap-4 text-sm text-shadow-hud">
-          <p className="max-w-44 pointer-coarse:hidden">{id === 'nino' ? lore.ui.dodgeClimate : lore.ui.dodgeHelp}</p>
-          {id === 'nino' && <button type="button" className="game-button hidden pointer-coarse:block" onPointerDown={() => battle.arena?.toggleClimate()}>{lore.ui.changeClimate}</button>}
+          <div className="flex flex-col gap-2">
+            {id === 'nino' && (
+              <motion.span
+                key={activeClimate}
+                role="status"
+                aria-live="polite"
+                initial={{ scale: 0.9, opacity: 0.7 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.18 }}
+                className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold tracking-wider uppercase ${
+                  activeClimate === 'calor'
+                    ? 'border-[#ff9d4d]/80 bg-[#522410]/85 text-[#ffd8a8] shadow-[0_0_16px_rgba(255,157,77,0.35)]'
+                    : 'border-[#8fd3f7]/80 bg-[#102d48]/85 text-[#d4f2ff] shadow-[0_0_16px_rgba(143,211,247,0.35)]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-2 rounded-full ${activeClimate === 'calor' ? 'bg-[#ff9d4d]' : 'bg-[#8fd3f7]'}`}
+                />
+                {activeClimate === 'calor' ? lore.ui.hot : lore.ui.cold}
+              </motion.span>
+            )}
+            <p className="max-w-48 pointer-coarse:hidden">{id === 'nino' ? lore.ui.dodgeClimate : lore.ui.dodgeHelp}</p>
+          </div>
+          {id === 'nino' && (
+            <button type="button" className="game-button hidden pointer-coarse:block" onPointerDown={toggleThermal}>
+              {lore.ui.changeClimate}
+            </button>
+          )}
         </div>
       )}
       {phase === 'tune' && <p className="absolute inset-x-0 bottom-3 text-center text-lg text-shadow-hud">{lore.ui.tuneHelp}</p>}
@@ -285,6 +519,45 @@ export function CombatScreen({ id }: { id: BossId }) {
             {phase === 'defeat' && (
               <div className="flex flex-col gap-4">
                 <p className="text-xl">{battle.lines[0]}</p>
+                {showStoryOffer && (
+                  <motion.div
+                    role="status"
+                    aria-live="polite"
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.28 }}
+                    className="flex flex-col gap-3 rounded-xl border border-gold/55 bg-[#1b2342]/90 p-4"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <Sparkles aria-hidden="true" size={18} className="mt-1 shrink-0 text-gold" />
+                      <div>
+                        <p className="font-semibold text-gold">{lore.ui.storyOfferTitle}</p>
+                        <p className="mt-1 text-sm text-mist">{lore.ui.storyOfferHint}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        className="game-button"
+                        onClick={() => {
+                          useGameStore.getState().setStory(true)
+                          setOfferDismissed(false)
+                          setMenu('root')
+                          setBattle(newBattle(id))
+                        }}
+                      >
+                        {lore.ui.storyOfferAccept}
+                      </button>
+                      <button
+                        type="button"
+                        className="game-button-quiet"
+                        onClick={() => setOfferDismissed(true)}
+                      >
+                        {lore.ui.storyOfferKeep}
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
                 <div className="flex flex-wrap gap-3">
                   <button type="button" className="game-button" onClick={() => { setMenu('root'); setBattle(newBattle(id)) }}>{lore.ui.retry}</button>
                   <button type="button" className="game-button-quiet" onClick={() => useGameStore.getState().leaveCombat()}>{lore.ui.withdraw}</button>

@@ -13,6 +13,10 @@ export class Camera {
   stiffness = 5
   /** Multiplicador global del temblor, de 0 a 1. */
   shakeScale = 1
+  /** Escala temporal de cámara para transiciones y revelaciones (1 = normal). */
+  zoom = 1
+  private zoomTarget = 1
+  private zoomSpeed = 2.6
   private shakeStrength = 0
   private shakeDuration = 0
   private shakeLeft = 0
@@ -28,11 +32,21 @@ export class Camera {
     Object.assign(this, this.goal(target))
   }
 
+  /** Inicia un zoom suave que vuelve exponencialmente a 1. */
+  pulseZoom(from: number, speed = 2.6): void {
+    this.zoom = Math.max(0.85, Math.min(1.3, from))
+    this.zoomTarget = 1
+    this.zoomSpeed = Math.max(0.5, speed)
+  }
+
   update(target: Vec2, dt: number): void {
     const goal = this.goal(target)
     const t = 1 - Math.exp(-this.stiffness * dt)
     this.x += (goal.x - this.x) * t
     this.y += (goal.y - this.y) * t
+    const zt = 1 - Math.exp(-this.zoomSpeed * dt)
+    this.zoom += (this.zoomTarget - this.zoom) * zt
+    if (Math.abs(this.zoomTarget - this.zoom) < 0.001) this.zoom = this.zoomTarget
     this.shakeLeft = Math.max(0, this.shakeLeft - dt)
   }
 

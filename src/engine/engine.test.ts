@@ -102,4 +102,14 @@ describe('Viewport', () => {
     expect(second.view).toEqual({ w: 640, h: 360 })
     expect(second.resize()).toBe(false)
   })
+
+  it('limita el DPR según la calidad gráfica', () => {
+    vi.stubGlobal('window', { devicePixelRatio: 3 })
+    const canvas = { clientWidth: 390, clientHeight: 844, width: 0, height: 0 } as HTMLCanvasElement
+    const vp = new Viewport(canvas)
+    expect(vp.resize(1)).toBe(true)
+    expect([canvas.width, canvas.height]).toEqual([390, 844])
+    expect(vp.resize(2)).toBe(true)
+    expect([canvas.width, canvas.height]).toEqual([780, 1688])
+  })
 })

@@ -2,6 +2,8 @@
   "ui": {
     "title": "Crónicas de 21 Meses",
     "tagline": "Veintiún luces se apagaron. Vanesa conoce el camino.",
+    "menuKicker": "Veintiún meses · Cinco mundos",
+    "continueSummary": "{biome} · {count} / {total}",
     "start": "Comenzar",
     "paused": "En pausa",
     "resume": "Continuar",
@@ -104,12 +106,55 @@
     "spent": "usado",
     "storyMode": "Modo Historia",
     "storyHint": "Más energía y calma, ataques más lentos y ritmo más amable. Se aplica desde el siguiente reto.",
+    "storyOfferTitle": "¿Quieres un poco más de aire?",
+    "storyOfferHint": "Si prefieres vivir la historia con más calma, puedes activar el Modo Historia: tendrás más energía, ataques más lentos y un ritmo más amable. Puedes cambiarlo cuando quieras en Pausa.",
+    "storyOfferAccept": "Activar Modo Historia y reintentar",
+    "storyOfferKeep": "Seguir en modo normal",
     "volume": "Volumen",
     "mute": "Silenciar",
     "unmute": "Activar sonido",
     "skip": "Saltar",
     "pageNext": "Página siguiente",
-    "pageBack": "Página anterior"
+    "pageBack": "Página anterior",
+    "loading": "Cargando el mundo...",
+    "lowPower": "Modo bajo consumo",
+    "lowPowerHint": "Desactiva el brillo y posprocesado WebGL para ahorrar batería.",
+    "audioOffset": "Latencia de audio (Bluetooth)",
+    "audioOffsetHint": "Ajusta entre -250 y +250 ms si las notas se sienten adelantadas o atrasadas.",
+    "audioTapHint": "Activar audio",
+    "audioBlockedHint": "Audio en pausa por el navegador. Toca para reactivarlo.",
+    "puzzleHintActive": "Pista visual activa",
+    "puzzleSolved": "¡Acertijo resuelto!",
+    "puzzleAttempts": "Intentos fallidos: {count}",
+    "usedItem": "Usaste: {name}",
+    "zoneComplete": "Zona completa",
+    "zonesVisited": "Zonas",
+    "quickUse": "Uso rápido",
+    "sectionAudio": "Audio",
+    "sectionVisuals": "Imagen y confort",
+    "sectionSaveTransfer": "Guardar o pasar partida",
+    "graphicsQuality": "Calidad gráfica",
+    "graphicsHigh": "Alta",
+    "graphicsMedium": "Media",
+    "graphicsQualityHint": "Media reduce resolución interna, partículas y efectos para celulares antiguos.",
+    "reducedMotion": "Reducir movimiento",
+    "reducedMotionHint": "Suaviza animaciones, destellos, temblor de cámara y ondas térmicas.",
+    "dialogueSize": "Texto de diálogos",
+    "dialogueNormal": "Normal",
+    "dialogueLarge": "Grande",
+    "dialogueXLarge": "Muy grande",
+    "saveTransferHint": "Lleva tu progreso entre celular y PC con un código seguro.",
+    "exportSave": "Exportar código",
+    "importSave": "Importar código",
+    "copyCode": "Copiar código",
+    "codeCopied": "¡Código copiado!",
+    "copyFailed": "No se pudo copiar automáticamente; selecciona el texto y cópialo.",
+    "pasteCodeHint": "Pega aquí tu código C21M-...",
+    "loadCode": "Cargar partida",
+    "saveImported": "Partida cargada correctamente.",
+    "saveCodeFormatError": "El código no empieza por C21M- o está mal formado.",
+    "saveCodeChecksumError": "El código está incompleto o alterado. Revísalo e intenta de nuevo.",
+    "saveCodeInvalidError": "El contenido del código no es una partida válida."
   },
   "speakers": {
     "vanesa": {
@@ -1363,22 +1408,27 @@
   },
   "biomes": {
     "campus": {
+      "act": "Acto I",
       "name": "El Campus del Origen",
       "subtitle": "Donde todo parecía una coincidencia"
     },
     "fruteria": {
+      "act": "Acto II",
       "name": "La Ruta de la Frutería",
       "subtitle": "Entre Palmira y Llanogrande, con hambre"
     },
     "clima": {
+      "act": "Acto III",
       "name": "La Dimensión del Clima Bipolar",
       "subtitle": "Lleva abrigo. O no"
     },
     "cine": {
+      "act": "Acto IV",
       "name": "El Cine de las Notas",
       "subtitle": "Función única, dos butacas"
     },
     "santuario": {
+      "act": "Acto V",
       "name": "El Santuario de los 21 Meses",
       "subtitle": "Aquí se guardan las luces"
     }

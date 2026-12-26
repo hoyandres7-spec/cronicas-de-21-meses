@@ -62,3 +62,75 @@ export function writeSave(storage: Store, progress: Progress): boolean {
     return false
   }
 }
+
+const SAVE_CODE_PREFIX = 'C21M-'
+const textEncoder = new TextEncoder()
+const textDecoder = new TextDecoder('utf-8', { fatal: true })
+
+export type SaveImportError = 'format' | 'checksum' | 'invalid'
+export type SaveImportResult =
+  | { ok: true; progress: Progress }
+  | { ok: false; error: SaveImportError }
+
+function fnv1a32Hex(input: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0')
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i] ?? 0)
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+}
+
+function base64UrlToBytes(input: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9\-_]+$/.test(input)) return null
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (input.length % 4)) % 4)
+  try {
+    const binary = atob(padded)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return bytes
+  } catch {
+    return null
+  }
+}
+
+/** Genera un código portable UTF-8 seguro para copiar entre celular y PC. */
+export function exportSaveCode(progress: Progress): string {
+  const valid = progressSchema.parse(progress)
+  const payload = JSON.stringify({ version: 1, progress: valid })
+  const encoded = bytesToBase64Url(textEncoder.encode(payload))
+  return `${SAVE_CODE_PREFIX}${encoded}.${fnv1a32Hex(encoded)}`
+}
+
+/** Valida e importa un código generado por `exportSaveCode`, tolerando saltos de línea o espacios. */
+export function importSaveCode(rawCode: string): SaveImportResult {
+  const compact = rawCode.replace(/\s+/g, '')
+  if (!compact.startsWith(SAVE_CODE_PREFIX)) return { ok: false, error: 'format' }
+  const body = compact.slice(SAVE_CODE_PREFIX.length)
+  const dot = body.lastIndexOf('.')
+  if (dot <= 0 || dot >= body.length - 1) return { ok: false, error: 'format' }
+  const encoded = body.slice(0, dot)
+  const checksum = body.slice(dot + 1).toLowerCase()
+  if (!/^[0-9a-f]{8}$/.test(checksum)) return { ok: false, error: 'format' }
+  if (fnv1a32Hex(encoded) !== checksum) return { ok: false, error: 'checksum' }
+  const bytes = base64UrlToBytes(encoded)
+  if (!bytes) return { ok: false, error: 'format' }
+  try {
+    const json = textDecoder.decode(bytes)
+    const parsed = saveSchema.parse(JSON.parse(json))
+    return { ok: true, progress: parsed.progress }
+  } catch {
+    return { ok: false, error: 'invalid' }
+  }
+}
+

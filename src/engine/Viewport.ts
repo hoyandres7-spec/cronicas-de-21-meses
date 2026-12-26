@@ -19,8 +19,8 @@ export class Viewport {
   }
 
   /** Ajusta el lienzo a su caja CSS; devuelve si hubo cambios. */
-  resize(): boolean {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  resize(maxDpr = 2): boolean {
+    const dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, maxDpr))
     const w = Math.max(1, Math.round(this.canvas.clientWidth * dpr))
     const h = Math.max(1, Math.round(this.canvas.clientHeight * dpr))
     if (this.canvas.width !== w) this.canvas.width = w

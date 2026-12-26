@@ -1,4 +1,5 @@
 import { useGameStore } from '../store/gameStore'
+import { ambienceFor } from './ambience'
 import { audio, type EffectName } from './AudioManager'
 import type { TrackId } from './music'
 
@@ -28,9 +29,15 @@ export function cueFor(now: State, before: State): EffectName | null {
 
 /** Conecta el estado del juego con el sonido; devuelve cómo desconectarlo. */
 export function attachCues(): () => void {
-  audio.playTrack(trackFor(useGameStore.getState()))
+  const start = useGameStore.getState()
+  audio.setClimate(start.climate)
+  audio.playTrack(trackFor(start))
+  audio.playAmbience(ambienceFor(start.state, start.progress.biome, start.climate))
   return useGameStore.subscribe((now, before) => {
+    audio.setClimate(now.climate)
+    if (now.state !== 'EXPLORING' && before.state === 'EXPLORING') audio.setProximity(0)
     audio.playTrack(trackFor(now))
+    audio.playAmbience(ambienceFor(now.state, now.progress.biome, now.climate))
     const cue = cueFor(now, before)
     if (cue) audio.effect(cue)
   })

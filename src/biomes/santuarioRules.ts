@@ -107,12 +107,13 @@ export class SantuarioRules implements BiomeRules {
   }
 
   lights(): Light[] {
-    const lit = PEDESTALS.slice(0, this.lit).map(({ x, y }): Light => ({
-      x: (x + 0.5) * TILE, y: y * TILE - 6, radius: 62, tint: '255,216,140', intensity: 0.85, glow: 0.22,
+    const lit = PEDESTALS.slice(0, this.lit).map(({ x, y }, i): Light => ({
+      x: (x + 0.5) * TILE, y: y * TILE - 6, radius: 66, tint: '255,152,48', intensity: 0.9, glow: 0.38,
+      flicker: 0.16, seed: i * 2.3 + x * 0.07,
     }))
     const heart: Light = {
-      x: (HEART.x + 0.5) * TILE, y: HEART.y * TILE - 34, radius: 120 + this.lit * 5 + Math.sin(this.time * 1.5) * 5,
-      tint: '200,235,205', intensity: 0.75 + this.lit * 0.01, glow: 0.2,
+      x: (HEART.x + 0.5) * TILE, y: HEART.y * TILE - 34, radius: 124 + this.lit * 5,
+      tint: '200,235,205', intensity: 0.78 + this.lit * 0.01, glow: 0.24, flicker: 0.06, seed: 42,
     }
     const shadows = SHADOWS.map((lane): Light => ({
       x: (lane.x + 0.5) * TILE, y: cartY(lane, this.shadowTime) * TILE + 8, radius: 46, tint: '170,140,255', intensity: 0.7, glow: 0.2,

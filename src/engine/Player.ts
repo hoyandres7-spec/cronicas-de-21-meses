@@ -64,6 +64,11 @@ export class Player {
     return { x: this.body.x + this.body.w / 2, y: this.body.y + this.body.h }
   }
 
+  /** Velocidad actual en píxeles por segundo (solo lectura). */
+  get vel(): Vec2 {
+    return { x: this.velocity.x, y: this.velocity.y }
+  }
+
   get pose(): Pose {
     if (this.interactLeft > 0) return 'interact'
     return this.moving ? 'walk' : 'idle'

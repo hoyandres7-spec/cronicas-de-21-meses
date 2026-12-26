@@ -58,6 +58,56 @@ export const TRACKS: Record<TrackId, Track> = {
 
 export interface StepSound { chord: readonly number[] | null; bass: number | null; lead: number | null; kick: boolean; hat: boolean }
 
+export type MusicLayer = 'harmony' | 'pulse' | 'warmth' | 'frost'
+
+export interface MusicContext {
+  /** Proximidad a un objetivo interactivo o fragmento (0 = lejos, 1 = al alcance). */
+  proximity: number
+  /** Clima activo en Clima/Santuario, o null fuera de ellos. */
+  climate: 'frio' | 'calor' | null
+}
+
+export interface LayerStep {
+  /** Armonía extra aguda / arpegio que florece al acercarse a un objetivo. */
+  harmony: readonly number[] | null
+  /** Pulso extra grave suave (latido/anticipación). */
+  pulseKick: boolean
+  /** Percusión ligera en contratiempo. */
+  pulseHat: boolean
+  /** Colchón cálido solar para Clima en modo calor. */
+  warmthChord: readonly number[] | null
+  /** Acorde/pulso solar breve para Clima en modo calor. */
+  warmthNote: number | null
+  /** Destello cristalino agudo para Clima en modo frío. */
+  frostNote: number | null
+}
+
+/** Envío espacial de reverb por pista (música y efectos). */
+export const REVERB_SEND: Record<TrackId, { music: number; fx: number }> = {
+  campus: { music: 0.24, fx: 0.14 },
+  fruteria: { music: 0.15, fx: 0.1 },
+  clima: { music: 0.3, fx: 0.18 },
+  cine: { music: 0.28, fx: 0.16 },
+  santuario: { music: 0.38, fx: 0.22 },
+  combate: { music: 0.12, fx: 0.08 },
+  final: { music: 0.4, fx: 0.22 },
+}
+
+/** Duración estándar del crossfade entre capas dinámicas, en segundos. */
+export const LAYER_CROSSFADE = 0.85
+
+/** Convierte una distancia en píxeles a proximidad normalizada [0, 1]. */
+export function proximityFromDistance(distance: number, nearDist = 48, farDist = 200): number {
+  if (distance <= nearDist) return 1
+  if (distance >= farDist) return 0
+  return (farDist - distance) / (farDist - nearDist)
+}
+
+const smoothstep = (x: number): number => {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * (3 - 2 * t)
+}
+
 /** Lo que suena en una corchea. La frase de cuatro compases se repite con variación. */
 export function soundsAt(track: Track, step: number): StepSound {
   const { steps, chords, scale, seed } = track
@@ -78,4 +128,74 @@ export function soundsAt(track: Track, step: number): StepSound {
     kick: track.beat && inBar === 0,
     hat: track.beat && inBar % 2 === (steps === 6 ? 0 : 1) && inBar !== 0,
   }
+}
+
+/** Notas de las capas dinámicas para una corchea, siempre en armonía con el acorde vigente. */
+export function layerNotesAt(track: Track, step: number): LayerStep {
+  const { steps, chords, scale, seed } = track
+  const inBar = step % steps
+  const bar = Math.floor(step / steps)
+  const chord = chords[bar % chords.length] ?? [60, 64, 67]
+  const phrase = bar % 4 === 2 ? 0 : bar % 4
+  const root = chord[0] ?? 60
+  const third = chord[1] ?? root + 4
+  const fifth = chord[2] ?? root + 7
+  const mid = Math.floor(steps / 2)
+
+  const sparkleHit = hash(inBar + phrase * 12, seed + 17) < 0.45
+  const arpIndex = (inBar + bar) % Math.max(1, chord.length)
+  const arpNote = (chord[arpIndex] ?? root) + 12
+  const harmony = inBar === 0
+    ? [fifth + 12, root + 24]
+    : sparkleHit
+      ? [arpNote]
+      : null
+
+  const warmthChord = inBar === 0 ? [root, third + 12, fifth] : null
+  const warmthPlays = inBar % 2 === 0 || hash(inBar + phrase * 7, seed + 31) < 0.35
+  const warmthNote = warmthPlays ? (scale[(inBar + phrase) % scale.length] ?? root + 12) - 12 : null
+
+  const frostPlays = inBar === 0 || inBar === mid || hash(inBar + phrase * 19, seed + 43) < 0.28
+  const frostNote = frostPlays ? (chord[(inBar + bar) % chord.length] ?? root) + 24 : null
+
+  return {
+    harmony,
+    pulseKick: inBar === 0 || inBar === mid,
+    pulseHat: inBar % 2 === 1,
+    warmthChord,
+    warmthNote,
+    frostNote,
+  }
+}
+
+/** Ganancia objetivo (0..1) de cada capa dinámica según la pista, proximidad y clima. */
+export function layerGainsFor(id: TrackId, context: MusicContext): Record<MusicLayer, number> {
+  const near = smoothstep(context.proximity)
+  if (id === 'clima') {
+    const hot = context.climate === 'calor'
+    const cold = context.climate === 'frio'
+    return {
+      harmony: Math.max(near * 0.85, hot ? 0.28 : 0.16),
+      pulse: Math.max(near * 0.72, hot ? 0.42 : 0.12),
+      warmth: hot ? 0.85 : 0,
+      frost: cold ? 0.85 : 0,
+    }
+  }
+  if (id === 'santuario') {
+    const hot = context.climate === 'calor'
+    const cold = context.climate === 'frio'
+    return {
+      harmony: Math.max(0.28, near * 0.92),
+      pulse: near * 0.58,
+      warmth: hot ? 0.55 : 0,
+      frost: cold ? 0.45 : 0,
+    }
+  }
+  if (id === 'combate') {
+    return { harmony: 0.52, pulse: 0.86, warmth: 0, frost: 0 }
+  }
+  if (id === 'final') {
+    return { harmony: 0.8, pulse: 0, warmth: 0, frost: 0 }
+  }
+  return { harmony: near * 0.88, pulse: near * 0.7, warmth: 0, frost: 0 }
 }

@@ -1,8 +1,9 @@
 import { create } from 'zustand'
-import { audio } from '../audio/AudioManager'
+import { audio, type AudioRuntimeState } from '../audio/AudioManager'
 import { DEFAULT_SOUND, readSound, type SoundSettings, writeSound } from '../audio/settings'
 
 interface SoundStore extends SoundSettings {
+  audioState: AudioRuntimeState
   setVolume: (volume: number) => void
   toggleMute: () => void
 }
@@ -28,8 +29,10 @@ export const useSoundStore = create<SoundStore>()((set, get) => {
   }
   const start = initial()
   audio.setVolume(start.volume, start.muted)
+  audio.subscribeStatus((audioState) => set({ audioState }))
   return {
     ...start,
+    audioState: audio.status,
     setVolume: (volume) => apply({ volume, muted: volume === 0 }),
     toggleMute: () => apply({ volume: get().volume || DEFAULT_SOUND.volume, muted: !get().muted }),
   }

@@ -1,4 +1,4 @@
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { lore } from './data/lore'
 import { useGameStore, worldActive } from './store/gameStore'
@@ -36,44 +36,61 @@ export default function App() {
   const panel = useGameStore((s) => s.panel)
   const combat = useGameStore((s) => s.combat)
   const rhythm = useGameStore((s) => s.rhythm)
+  const reducedMotion = useGameStore((s) => s.reducedMotion)
   const active = useGameStore(worldActive)
 
   useEffect(() => {
     const unlock = () => void audio.unlock()
+    const recover = () => {
+      if (document.visibilityState === 'visible') void audio.resume()
+    }
+    const onShow = () => void audio.resume()
     window.addEventListener('keydown', onKey)
     window.addEventListener('keydown', unlock)
-    window.addEventListener('pointerup', unlock)
+    window.addEventListener('pointerdown', unlock, { passive: true })
+    window.addEventListener('touchend', unlock, { passive: true })
+    window.addEventListener('click', unlock, { passive: true })
+    window.addEventListener('pageshow', onShow)
+    window.addEventListener('focus', onShow)
+    document.addEventListener('visibilitychange', recover)
     const silence = attachCues()
     return () => {
       silence()
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keydown', unlock)
-      window.removeEventListener('pointerup', unlock)
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('touchend', unlock)
+      window.removeEventListener('click', unlock)
+      window.removeEventListener('pageshow', onShow)
+      window.removeEventListener('focus', onShow)
+      document.removeEventListener('visibilitychange', recover)
     }
   }, [])
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-night text-moon">
-      <GameCanvas />
-      {state === 'EXPLORING' && <Hud />}
-      {state !== 'MENU' && <Transit />}
-      {state !== 'MENU' && <Notice />}
-      {state === 'ENDING' && <EndingScreen />}
-      {state === 'COMBAT' && combat && <CombatScreen key={combat} id={combat} />}
-      {state === 'RHYTHM' && rhythm && <RhythmScreen key={rhythm} id={rhythm} />}
-      {state === 'PUZZLE' && <PuzzleScreen />}
-      {state === 'DIALOGUE' && <DialogueBox />}
-      {active && (
-        <>
-          <p className="absolute right-4 bottom-4 text-sm whitespace-pre text-shadow-hud pointer-coarse:hidden">{lore.ui.controls}</p>
-          <TouchControls />
-        </>
-      )}
-      <AnimatePresence>
-        {state === 'MENU' && <MainMenu key="menu" />}
-        {panel && <QuickPanel key="panel" panel={panel} />}
-        {paused && <PauseMenu key="pause" />}
-      </AnimatePresence>
-    </div>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <div className="relative h-dvh overflow-hidden bg-night text-moon">
+        <GameCanvas />
+        {state === 'EXPLORING' && <Hud />}
+        {state !== 'MENU' && <Transit />}
+        {state !== 'MENU' && <Notice />}
+        {state === 'ENDING' && <EndingScreen />}
+        {state === 'COMBAT' && combat && <CombatScreen key={combat} id={combat} />}
+        {state === 'RHYTHM' && rhythm && <RhythmScreen key={rhythm} id={rhythm} />}
+        {state === 'PUZZLE' && <PuzzleScreen />}
+        {state === 'DIALOGUE' && <DialogueBox />}
+        {active && (
+          <>
+            <p className="absolute right-4 bottom-4 text-sm whitespace-pre text-shadow-hud pointer-coarse:hidden">{lore.ui.controls}</p>
+            <TouchControls />
+          </>
+        )}
+        <AnimatePresence>
+          {state === 'MENU' && <MainMenu key="menu" />}
+          {panel && <QuickPanel key="panel" panel={panel} />}
+          {paused && <PauseMenu key="pause" />}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   )
 }
