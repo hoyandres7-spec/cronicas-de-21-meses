@@ -1,0 +1,29 @@
+# Progreso de la Etapa 1
+
+- [x] Paso 0: proyecto base, dependencias y repositorio
+- [x] 5 skills locales
+- [ ] Prompt 1
+- [ ] Prompt 2
+- [ ] Prompt 3
+- [ ] Prompt 4
+- [ ] Prompt 5
+- [ ] Prompt 6
+- [ ] Prompt 7
+- [ ] Prompt 8
+- [ ] Prompt 9
+- [ ] Prompt 10
+- [ ] Prompt 11
+- [ ] Prompt 12
+- [ ] Prompt 13
+- [ ] Prompt 14
+- [ ] Prompt 15
+- [ ] Prompt 16
+- [ ] Prompt 17
+- [ ] Prompt 18
+- [ ] Prompt 19
+- [ ] Prompt 20
+- [ ] Prompt 21
+- [ ] Prompt 22
+- [ ] Prompt 23
+- [ ] Prompt 24
+- [ ] Prompt 25
