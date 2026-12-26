@@ -2,7 +2,7 @@
 
 - [x] Paso 0: proyecto base, dependencias y repositorio
 - [x] 5 skills locales
-- [ ] Prompt 1
+- [x] Prompt 1
 - [ ] Prompt 2
 - [ ] Prompt 3
 - [ ] Prompt 4

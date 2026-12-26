@@ -1,0 +1,13 @@
+{
+  "ui": {
+    "title": "Crónicas de 21 Meses",
+    "tagline": "Veintiún luces se apagaron. Vanesa conoce el camino.",
+    "start": "Comenzar",
+    "paused": "En pausa",
+    "resume": "Continuar",
+    "quit": "Volver al inicio",
+    "shake": "Vibración de cámara",
+    "pauseHint": "Esc para pausar",
+    "canvasLabel": "Mundo del juego"
+  }
+}
